@@ -1,108 +1,86 @@
-# 3D Magic Christmas Tree & Polaroid Postcard Gallery
+# 🎄 Christmas Tree 3D
 
-> 零构建工具、零外部首屏依赖的 3D 交互式粒子圣诞树与拍立得明信片相册（`Three.js` + `Canvas 2D` + `Web Audio API` + 可选 `MediaPipe Hands`）。
+**crush-fun-lab** 趣味实验仓库 · 零构建工具、零首屏外部 CDN 依赖的 3D 交互粒子圣诞树与星空悬浮拍立得相册（`Three.js` + `Canvas 2D` + `Web Audio API`）。
 
-**在线体验（Live Demo）**
+---
 
-- 中文站（国内访问）：[https://simplemkt.cn/zh/lab/christmas-tree-3d/](https://simplemkt.cn/zh/lab/christmas-tree-3d/)
-- International（Global）：[https://simplemkt.cc/en/lab/christmas-tree-3d/](https://simplemkt.cc/en/lab/christmas-tree-3d/)
+## 分支说明
 
-开箱即用，支持直接部署至 **GitHub Pages** 或任意静态站点目录。
+| 分支 | 定位 | 说明 |
+| :--- | :--- | :--- |
+| `main` | 稳定基线分支 | 独立去品牌化与基础功能稳定版本 |
+| `dev` | 日常开发分支 | 持续迭代特效与性能优化（螺旋逐层点亮、3D 宽幅悬浮拍立得、点击特写/翻面/空白收回、分帧加载优化、保留摄像头手势） |
+| `dev-NC` | 农场圣诞定制分支 | 基于 `dev` 面向农场圣诞活动定制的极简交互版（已屏蔽摄像头手势入口与底部切图箭头） |
 
 ---
 
 ## 核心特性
 
-- **4 款节日主题一键切换**：经典翡翠金（Classic）、冰雪极光晶（Aurora）、糖果游乐园（Candy）、赛博霓虹星（Cyber），包含视差氛围背景、4,500 颗粒子圣诞树、3D 金属丝带、双螺旋跑马灯、萤火虫、雪地礼盒与主题色 3D 烟花。
-- **实体质感拍立得与明信片翻转**：
-  - 默认内置 12 张 AI 生成的冬日圣诞胶片风示例照片（无真人肖像、无第三方版权风险，并保留程序化插画作为加载占位兜底），搭配棉质相纸纹理、烫金双线框、金属厚度切边、悬停 3D 磁吸微倾与动态流光。
-  - 点击「五指炸裂」展开 3D 弧形照片墙后，点击居中卡片可触发 **二阶阻尼弹簧 180° 翻转**，查看带火漆印章的圣诞明信片背面。
-- **零外部音频文件的 Web Audio 合成器**：内置 3 首多声部圣诞编曲与 5 种交互微音效（点击开场按钮「开启圣诞魔法」后开始播放），并支持点击左上角 **「选歌」** 导入本地 MP3/WAV 循环播放。
-- **键鼠 / 触屏全兼容 + 可选摄像头手势**：
-  - 鼠标拖拽旋转、滚轮/双指缩放、双击天空放烟花、键盘方向键切图 / 空格展开收起 / 回车翻转明信片。
-  - 点击右上角 **OPEN** 可按需开启摄像头手势：五指张开炸裂、左右挥手翻页、握拳还原圣诞树、单指拨动加速旋转。
+- **4 款节日主题一键切换**：经典翡翠（Classic）、冰雪极光（Aurora）、糖果乐园（Candy）、赛博霓虹（Cyber），联动切换背景氛围、4,500 颗粒子配色、3D 金属丝带、双螺旋彩灯、萤火虫、雪地礼盒与主题色 3D 烟花。
+- **从无到有的螺旋点亮登场**：点击「开启圣诞魔法」后，圣诞树边加速旋转边自下而上逐层渲染点亮，引路星光沿树身盘旋至树顶，树顶之星点亮并触发庆祝烟花。
+- **3D 星空悬浮拍立得与明信片翻转**：
+  - 内置 12 张冬日胶片风拍立得明信片，搭配棉质相纸质感、烫金边框、背面祝福语与火漆印章。
+  - 点击「五指炸裂」后，照片在 3D 星海中分层宽幅悬浮飘动，自带主题色呼吸背光与动态流光。
+  - 点击任意照片可平滑放大居中查看，再次点击平滑翻转 180° 查看背面寄语，点击图片以外空白区域自动收回（全程平滑过渡，无弹簧回弹）。
+- **内置 Web Audio 圣诞音乐盒**：内置 3 首多声部圣诞编曲与 5 种交互微音效，支持左上角切歌或导入本地音频文件在浏览器本地播放（不上传服务器）。
+- **流畅度与离线优化**：
+  - 核心引擎 `vendor/three.min.js` 已内置仓库，无首屏外链阻塞。
+  - 拍立得纹理采用分帧错峰加载与背面按需懒创建，粒子位置缓冲按需更新，并预编译 WebGL 着色器，兼顾打开速度与交互帧率。
+- **可选摄像头手势交互**（`dev` / `main` 分支可用，`dev-NC` 已精简隐藏）：支持本地浏览器运行手势识别（五指张开炸裂、握拳聚拢等），视频画面仅在本地推理。
 
 ---
 
-## 隐私与离线说明
+## 目录结构
 
-- **本地处理、绝不上传**：通过「换照片」「选歌」加载的本地图片与音频，以及开启摄像头后的视频画面，均仅在你的浏览器本地内存中运行，**不会上传至任何服务器**。
-- **零首屏外部 CDN 依赖**：核心 3D 引擎 `vendor/three.min.js`（Three.js r128，MIT 许可）已内置于仓库，无外部 Google Fonts 阻塞请求，在中国大陆及离线局域网环境下亦可秒开。仅在用户主动点击右上角 **OPEN** 启用摄像头手势时，才按需从公共 CDN 拉取 MediaPipe Hands 模型（可在 `src/config.js` 的 `MEDIAPIPE_CDN_BASES` 中替换为自有镜像）。
+```text
+christmas-tree-3d/
+├── index.html                 # 页面入口与交互控件结构
+├── package.json               # 项目元信息与启动脚本
+├── server.mjs                 # 零依赖本地静态开发服务器（默认端口 4186）
+├── LICENSE                    # MIT 开源许可
+├── README.md                  # 项目说明文档
+├── styles/
+│   └── main.css               # 主题样式、玻璃拟态控件与响应式布局
+├── src/
+│   ├── main.js                # 应用入口、交互事件与主动画循环
+│   ├── config.js              # 主题配色、内置圣诞曲目与默认 12 张拍立得配置
+│   ├── state.js               # 全局交互与动画状态管理
+│   ├── scene.js               # Three.js 场景、粒子树、螺旋点亮、装饰挂件与烟花
+│   ├── polaroids.js           # 3D 拍立得卡片、分帧纹理生成、星海悬浮与特写翻转
+│   ├── polaroid-art.js        # 拍立得程序化冬日插画绘制模块
+│   ├── stardust.js            # 2D 鼠标星尘拖尾与粒子爆发层
+│   ├── audio.js               # Web Audio 合成器、音效与本地音频播放管理
+│   ├── gestures.js            # 可选摄像头手势识别模块
+│   ├── gallery-editor.js      # 相册编辑模块（当前版本已屏蔽入口）
+│   └── gallery-store.js       # 本地存储工具模块
+├── assets/
+│   ├── bg/                    # 温暖雪夜木屋与北欧极光背景图
+│   └── photos/                # 内置 12 张冬日拍立得示例照片（photo_01.jpg ~ photo_12.jpg）
+└── vendor/
+    ├── three.min.js           # 本地内置 Three.js 渲染库
+    └── THREE.LICENSE          # Three.js 开源许可
+```
 
 ---
 
 ## 快速运行
 
-本项目使用浏览器原生 `ES Module`，无需 `npm install` 或打包构建。请通过任意本地静态 HTTP 服务访问（勿直接双击 `file://` 打开）：
+本项目基于浏览器原生 ES Module，无需 `npm install` 或打包构建，通过任意本地静态 HTTP 服务启动即可（请勿直接双击 `index.html` 以 `file://` 打开）：
 
 ```bash
-# 方式一（推荐）：使用内置零依赖 Node 服务（需 Node.js 18+）
-node server.mjs
-# 或 npm start
+# 方式一：使用内置 Node 静态服务器（默认 http://127.0.0.1:4186）
+npm start
 
-# 方式二：使用 Python 一行启动
+# 方式二：使用 Python 3 静态服务器
 python3 -m http.server 4186
 ```
 
-启动后在浏览器访问 `http://127.0.0.1:4186` 即可体验。
+启动后在浏览器访问 `http://127.0.0.1:4186/` 即可体验。
 
-### 部署至 GitHub Pages
-
-1. 将本仓库推送至 GitHub。
-2. 进入仓库 **Settings -> Pages**。
-3. 在 **Build and deployment -> Source** 中选择 `Deploy from a branch`，分支选 `main`、目录选 `/ (root)`，保存后等待约 1 分钟即可通过 `https://<username>.github.io/<repo>/` 访问（HTTPS 环境下可正常启用摄像头手势）。
+> 提示：如需在线上环境使用摄像头手势识别功能，需通过 **HTTPS**（或本机 `localhost` / `127.0.0.1`）访问页面。
 
 ---
 
-## 自定义照片与寄语
+## 开源许可
 
-- **网页内快速替换（纯本机存储，刷新不丢失）**：
-  - **拖入 / 粘贴即换**：直接把本地图片拖进网页任意位置，或复制图片后按 `Cmd+V` / `Ctrl+V` 即可装入拍立得相册（按序替换前 N 张并保留其余圣诞示例照，不再重复铺满）。
-  - **可视化相册管理面板**：点击底部 **「换照片」** 打开 12 格缩略图相册，支持批量导入、单张换图/还原、实时编辑每张拍立得的正面标题与背面明信片寄语，以及一键恢复默认示例照；展开照片墙后也可点击居中卡片下方的 **「换这张」** 快速替换。
-  - 所有自定义图片均经浏览器本地压缩并保存在当前浏览器的 `IndexedDB` 中，绝不上传任何服务器。
-- **永久替换仓库默认相册**：
-  1. 将允许公开的图片放入 `assets/photos/`（如 `photo_01.jpg`）。
-  2. 编辑 `src/config.js` 中的 `DEFAULT_PHOTOS`，为条目配置 `src`、`caption`（正面标题）和 `wish`（背面明信片寄语）：
-     ```js
-     { src: './assets/photos/photo_01.jpg', caption: 'Winter Walk', wish: '愿这个冬天温暖而明亮。' }
-     ```
-
----
-
-## 项目结构
-
-```text
-.
-├── index.html              # 语义化页面骨架与控件入口
-├── styles/
-│   └── main.css            # 4 套主题变量、玻璃拟态 UI 与响应式样式
-├── src/
-│   ├── config.js           # 默认相册、4 套主题、3 首内置曲目与手势 CDN 配置
-│   ├── state.js            # 弹簧物理与交互共享状态
-│   ├── scene.js            # Three.js 场景、粒子树、挂件、雪花、烟花与显存释放
-│   ├── polaroid-art.js     # 12 张原创程序化冬日插画占位渲染器
-│   ├── polaroids.js        # 3D 拍立得正反面纹理、单卡局部刷新与弹簧翻转动画
-│   ├── gallery-store.js    # 客户端图片压缩与 IndexedDB 本机相册持久化
-│   ├── gallery-editor.js   # 相册管理抽屉、全局拖拽/粘贴换图与寄语实时编辑
-│   ├── audio.js            # Web Audio 多声部合成器与本地音频播放
-│   ├── stardust.js         # 2D 指针星尘拖尾画布
-│   ├── gestures.js         # 可选 MediaPipe Hands 摄像头手势识别
-│   └── main.js             # 交互编排、射线拾取与主动画循环
-├── vendor/
-│   ├── three.min.js        # 内置 Three.js r128
-│   └── THREE.LICENSE       # Three.js MIT 许可归属
-├── assets/
-│   ├── brand/              # SimpleMkt 获批反白字标（归属声明见 LICENSE）
-│   ├── bg/                 # 圣诞雪村与北欧极光视差氛围底图
-│   └── photos/             # 12 张 AI 生成的冬日圣诞胶片风示例照片（photo_01.jpg ~ photo_12.jpg）
-├── server.mjs              # 零依赖本地静态预览服务器
-├── package.json            # 项目元信息与启动脚本
-└── LICENSE                 # MIT 开源许可
-```
-
----
-
-## 开源许可与致谢
-
-- 本项目源码及示例节庆图采用 [MIT License](LICENSE) 开源；`assets/brand/` 下的 SimpleMkt 品牌字标仅用于官方演示与署名，二次分发或部署为自有品牌时请按 [LICENSE](LICENSE) 说明替换为你的品牌资产（集中配置于 `src/config.js` 的 `BRAND_CONFIG`）。
-- `vendor/three.min.js` 为 Three.js r128，遵循其原有 [MIT License](vendor/THREE.LICENSE)。
+本项目代码基于 [MIT License](LICENSE) 开源。
