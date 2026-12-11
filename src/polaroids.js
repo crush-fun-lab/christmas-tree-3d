@@ -69,35 +69,81 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
 
   const sheenTex = createSheenTexture();
   const paperGrainTile = createPaperGrainCanvas();
+  const TEX_SCALE = 0.72;
+  const TEX_W = Math.round(660 * TEX_SCALE);
+  const TEX_H = Math.round(804 * TEX_SCALE);
+
+  function createPlaceholderTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 78;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 64, 78);
+    g.addColorStop(0, '#f1ece0');
+    g.addColorStop(1, '#e4dcc9');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 78);
+    ctx.fillStyle = '#16283d';
+    ctx.fillRect(5, 5, 54, 54);
+    const tex = new THREE.CanvasTexture(c);
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    return tex;
+  }
+  const placeholderTex = createPlaceholderTexture();
+
+  // Frame-paced texture upload queue (max 1 card draw + GPU upload per frame)
+  const textureQueue = [];
+  let queueScheduled = false;
+  function enqueueTextureTask(fn) {
+    textureQueue.push(fn);
+    if (!queueScheduled) {
+      queueScheduled = true;
+      requestAnimationFrame(processTextureQueue);
+    }
+  }
+  function processTextureQueue() {
+    queueScheduled = false;
+    const task = textureQueue.shift();
+    if (task) task();
+    if (textureQueue.length > 0) {
+      queueScheduled = true;
+      requestAnimationFrame(processTextureQueue);
+    }
+  }
 
   function createLuxuryPolaroidFront({ img, art, caption, idx }) {
     const c = document.createElement('canvas');
-    c.width = 660;
-    c.height = 804;
+    c.width = TEX_W;
+    c.height = TEX_H;
     const ctx = c.getContext('2d');
+    ctx.scale(TEX_SCALE, TEX_SCALE);
+    const W = 660;
+    const H = 804;
 
     // 1. Warm ivory archival cotton paper base
-    const paperGrad = ctx.createLinearGradient(0, 0, c.width, c.height);
+    const paperGrad = ctx.createLinearGradient(0, 0, W, H);
     paperGrad.addColorStop(0, '#f1ece0');
     paperGrad.addColorStop(0.5, '#eae3d3');
     paperGrad.addColorStop(1, '#e4dcc9');
     ctx.fillStyle = paperGrad;
-    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillRect(0, 0, W, H);
 
     // 2. Cotton linen grain overlay
     const pat = ctx.createPattern(paperGrainTile, 'repeat');
     if (pat) {
       ctx.fillStyle = pat;
-      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillRect(0, 0, W, H);
     }
 
     // 3. Delicate gold-foil outer hairlines
     ctx.strokeStyle = 'rgba(196, 152, 68, 0.58)';
     ctx.lineWidth = 4;
-    ctx.strokeRect(10, 10, c.width - 20, c.height - 20);
+    ctx.strokeRect(10, 10, W - 20, H - 20);
     ctx.strokeStyle = 'rgba(120, 96, 60, 0.16)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(18, 18, c.width - 36, c.height - 36);
+    ctx.strokeRect(18, 18, W - 36, H - 36);
 
     // 4. Photo well with subtle recessed bevel shadow
     const pad = 42;
@@ -116,9 +162,7 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const dw = iw * scale;
       const dh = ih * scale;
       const offsetY = dh > size ? (size - dh) * 0.28 : (size - dh) / 2;
-      ctx.filter = 'brightness(0.97) contrast(1.06) saturate(1.1)';
       ctx.drawImage(img, pad + (size - dw) / 2, pad + offsetY, dw, dh);
-      ctx.filter = 'none';
     } else if (art) {
       drawProceduralHolidayArt(ctx, art, pad, pad, size, idx);
     } else {
@@ -146,78 +190,82 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
     ctx.textAlign = 'left';
     ctx.fillText('✦', 44, pad + size + 104);
     ctx.textAlign = 'right';
-    ctx.fillText('NO.' + String(idx + 1).padStart(2, '0'), c.width - 44, pad + size + 104);
+    ctx.fillText('NO.' + String(idx + 1).padStart(2, '0'), W - 44, pad + size + 104);
 
     // 6. Editorial italic caption
     ctx.fillStyle = '#3d342a';
     ctx.font = 'italic 500 35px Baskerville, Georgia, serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(caption || 'Merry Christmas', c.width / 2, pad + size + 78);
+    ctx.fillText(caption || 'Merry Christmas', W / 2, pad + size + 78);
 
     ctx.strokeStyle = 'rgba(185, 137, 50, 0.5)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(c.width / 2 - 48, pad + size + 114);
-    ctx.lineTo(c.width / 2 + 48, pad + size + 114);
+    ctx.moveTo(W / 2 - 48, pad + size + 114);
+    ctx.lineTo(W / 2 + 48, pad + size + 114);
     ctx.stroke();
 
     const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4);
-    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.anisotropy = Math.min(2, renderer.capabilities.getMaxAnisotropy() || 1);
+    tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
     tex.needsUpdate = true;
     return tex;
   }
 
   function createChristmasPostcardBack(caption, wish, idx) {
     const c = document.createElement('canvas');
-    c.width = 660;
-    c.height = 804;
+    c.width = TEX_W;
+    c.height = TEX_H;
     const ctx = c.getContext('2d');
+    ctx.scale(TEX_SCALE, TEX_SCALE);
+    const W = 660;
+    const H = 804;
 
-    const bg = ctx.createLinearGradient(0, 0, c.width, c.height);
+    const bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#efe8d8');
     bg.addColorStop(1, '#e1d6be');
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillRect(0, 0, W, H);
 
     const pat = ctx.createPattern(paperGrainTile, 'repeat');
     if (pat) {
       ctx.fillStyle = pat;
-      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillRect(0, 0, W, H);
     }
 
     ctx.strokeStyle = '#b98932';
     ctx.lineWidth = 5;
-    ctx.strokeRect(22, 22, c.width - 44, c.height - 44);
+    ctx.strokeRect(22, 22, W - 44, H - 44);
     ctx.strokeStyle = 'rgba(185, 137, 50, 0.45)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(34, 34, c.width - 68, c.height - 68);
+    ctx.strokeRect(34, 34, W - 68, H - 68);
 
     // Festive postage stamp
     ctx.fillStyle = '#991b1b';
-    ctx.fillRect(c.width - 160, 56, 102, 118);
+    ctx.fillRect(W - 160, 56, 102, 118);
     ctx.strokeStyle = '#f5d073';
     ctx.lineWidth = 3;
-    ctx.strokeRect(c.width - 152, 64, 86, 102);
+    ctx.strokeRect(W - 152, 64, 86, 102);
     ctx.fillStyle = '#fde68a';
     ctx.font = 'bold 42px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('❄', c.width - 109, 122);
+    ctx.fillText('❄', W - 109, 122);
     ctx.font = '600 16px -apple-system, sans-serif';
-    ctx.fillText('DEC 25', c.width - 109, 152);
+    ctx.fillText('DEC 25', W - 109, 152);
 
     // Postmark seal
     ctx.strokeStyle = 'rgba(130, 96, 56, 0.45)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(c.width - 210, 115, 42, 0, Math.PI * 2);
+    ctx.arc(W - 210, 115, 42, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = 'rgba(120, 88, 48, 0.65)';
     ctx.font = '600 14px -apple-system, sans-serif';
-    ctx.fillText('NORTH POLE', c.width - 210, 110);
-    ctx.fillText(String(HOLIDAY_YEAR), c.width - 210, 130);
+    ctx.fillText('NORTH POLE', W - 210, 110);
+    ctx.fillText(String(HOLIDAY_YEAR), W - 210, 130);
 
     // Header
     ctx.fillStyle = '#9b2226';
@@ -233,7 +281,7 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(62, 212);
-    ctx.lineTo(c.width - 62, 212);
+    ctx.lineTo(W - 62, 212);
     ctx.stroke();
 
     // Blessing message
@@ -248,7 +296,7 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
     }
     const startY = 390 - (lines.length - 1) * 28;
     lines.forEach((line, li) => {
-      ctx.fillText(line, c.width / 2, startY + li * 58);
+      ctx.fillText(line, W / 2, startY + li * 58);
     });
 
     ctx.strokeStyle = 'rgba(140, 116, 86, 0.22)';
@@ -257,13 +305,13 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const ly = 540 + l * 48;
       ctx.beginPath();
       ctx.moveTo(90, ly);
-      ctx.lineTo(c.width - 90, ly);
+      ctx.lineTo(W - 90, ly);
       ctx.stroke();
     }
 
     // Crimson Wax Seal Emblem
-    const wx = c.width / 2;
-    const wy = c.height - 148;
+    const wx = W / 2;
+    const wy = H - 148;
     const waxGrad = ctx.createRadialGradient(wx - 10, wy - 10, 4, wx, wy, 42);
     waxGrad.addColorStop(0, '#dc2626');
     waxGrad.addColorStop(0.68, '#991b1b');
@@ -285,10 +333,13 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
 
     ctx.fillStyle = '#9a6f22';
     ctx.font = 'italic 500 24px Georgia, serif';
-    ctx.fillText('With Warmest Holiday Wishes', c.width / 2, c.height - 70);
+    ctx.fillText('With Warmest Holiday Wishes', W / 2, H - 70);
 
     const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4);
+    tex.anisotropy = Math.min(2, renderer.capabilities.getMaxAnisotropy() || 1);
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
     tex.needsUpdate = true;
     return tex;
   }
@@ -302,8 +353,8 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
     while (polaroids.length) {
       const p = polaroids.pop();
       photoGroup.remove(p.holder);
-      if (p.frontMat.map) p.frontMat.map.dispose();
-      if (p.backMat.map) p.backMat.map.dispose();
+      if (p.frontMat.map && p.frontMat.map !== placeholderTex) p.frontMat.map.dispose();
+      if (p.backMat.map && p.backMat.map !== placeholderTex) p.backMat.map.dispose();
       if (p.sheenMat.map) p.sheenMat.map.dispose();
       p.frontMat.dispose();
       p.backMat.dispose();
@@ -331,11 +382,11 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const holder = new THREE.Group();
 
       const frontMat = new THREE.MeshBasicMaterial({
-        map: createLuxuryPolaroidFront({ img: null, art: item.art, caption: item.caption, idx: i }),
+        map: placeholderTex,
         toneMapped: false,
       });
       const backMat = new THREE.MeshBasicMaterial({
-        map: createChristmasPostcardBack(item.caption, item.wish, i),
+        map: placeholderTex,
         toneMapped: false,
       });
 
@@ -374,14 +425,25 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       if (item.src) {
         const img = new Image();
         img.crossOrigin = 'anonymous';
+        img.decoding = 'async';
         img.onload = () => {
-          if (!polaroids.some((entry) => entry.frontMat === frontMat)) return;
-          const oldMap = frontMat.map;
-          frontMat.map = createLuxuryPolaroidFront({ img, art: item.art, caption: item.caption, idx: i });
-          frontMat.needsUpdate = true;
-          if (oldMap) oldMap.dispose();
+          enqueueTextureTask(() => {
+            if (!polaroids.some((entry) => entry.frontMat === frontMat)) return;
+            const oldMap = frontMat.map;
+            frontMat.map = createLuxuryPolaroidFront({ img, art: item.art, caption: item.caption, idx: i });
+            frontMat.needsUpdate = true;
+            if (oldMap && oldMap !== placeholderTex) oldMap.dispose();
+          });
         };
         img.src = item.src;
+      } else {
+        enqueueTextureTask(() => {
+          if (!polaroids.some((entry) => entry.frontMat === frontMat)) return;
+          const oldMap = frontMat.map;
+          frontMat.map = createLuxuryPolaroidFront({ img: null, art: item.art, caption: item.caption, idx: i });
+          frontMat.needsUpdate = true;
+          if (oldMap && oldMap !== placeholderTex) oldMap.dispose();
+        });
       }
 
       const t = 0.13 + (i / Math.max(count - 1, 1)) * 0.77;
@@ -405,6 +467,8 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       polaroids.push({
         index: i,
         caption: item.caption || 'Memory #' + (i + 1),
+        wish: item.wish || '',
+        backReady: false,
         holder,
         frontMesh,
         frontMat,
@@ -506,6 +570,13 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const smoothRev = cardRev * cardRev * (3 - 2 * cardRev);
 
       const isFocused = state.focusedCardIndex === i;
+      if (isFocused && !p.backReady) {
+        p.backReady = true;
+        const oldBack = p.backMat.map;
+        p.backMat.map = createChristmasPostcardBack(p.caption, p.wish, i);
+        p.backMat.needsUpdate = true;
+        if (oldBack && oldBack !== placeholderTex) oldBack.dispose();
+      }
       const isHovered = state.hoverCardIndex === i && (!hasFocused || isFocused);
       p.hoverLerp += ((isHovered ? 1 : 0) - p.hoverLerp) * hoverAlpha;
       p.focusLerp += ((isFocused ? 1 : 0) - p.focusLerp) * focusAlpha;

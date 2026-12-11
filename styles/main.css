@@ -921,6 +921,7 @@ body[data-theme='cyber'] .title-text {
     radial-gradient(ellipse at 50% 48%, rgba(6, 16, 28, 0.36) 0%, rgba(3, 8, 16, 0.72) 100%),
     url('../assets/bg/christmas_village.jpg') center / cover no-repeat;
   transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
 .entry-screen.hidden {
