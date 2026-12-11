@@ -237,7 +237,30 @@ export function createAudioEngine({ btnMusic, btnSfx, btnTrackNext, btnUploadAud
   });
   btnSfx.classList.add('active');
 
-  window.addEventListener('beforeunload', releaseCustomAudio);
+  function cleanupAudioOnExit() {
+    stopMusicPlayback();
+    releaseCustomAudio();
+    if (audioCtx) {
+      try {
+        if (audioCtx.state !== 'closed') {
+          audioCtx.close().catch(() => {});
+        }
+      } catch {}
+      audioCtx = null;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!audioCtx || audioCtx.state === 'closed') return;
+    if (document.hidden) {
+      audioCtx.suspend().catch(() => {});
+    } else if (state.musicPlaying) {
+      audioCtx.resume().catch(() => {});
+    }
+  });
+
+  window.addEventListener('pagehide', cleanupAudioOnExit);
+  window.addEventListener('beforeunload', cleanupAudioOnExit);
 
   return {
     ensureAudio,
