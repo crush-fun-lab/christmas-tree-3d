@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="description" content="Zero-build interactive 3D particle Christmas tree & tactile Polaroid postcard gallery with Three.js, Web Audio music box, and optional hand gestures." />
+  <meta name="description" content="Zero-build interactive 3D particle Christmas tree & tactile Polaroid postcard gallery with Three.js and Web Audio music box." />
   <meta property="og:title" content="3D 粒子圣诞树与拍立得明信片相册" />
-  <meta property="og:description" content="零首屏外链依赖的 3D 交互粒子圣诞树：4 款节日主题、拍立得明信片 180° 翻转、Web Audio 实时编曲与可选手势交互。" />
+  <meta property="og:description" content="零首屏外链依赖的 3D 交互粒子圣诞树：4 款节日主题、星空悬浮拍立得 180° 翻转与 Web Audio 实时编曲。" />
   <title>3D 粒子圣诞树与拍立得明信片相册</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307141d'/%3E%3Cpolygon points='32,8 14,48 50,48' fill='%2316a34a'/%3E%3Crect x='28' y='48' width='8' height='8' fill='%2392400e'/%3E%3Ccircle cx='32' cy='10' r='5' fill='%23fde047'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles/main.css" />
@@ -65,7 +65,7 @@
     <button class="dock-btn" id="btn-sfx" type="button">🔔 音效开</button>
     <button class="dock-btn" id="btn-music" type="button">🎵 音乐</button>
     <button class="dock-btn" id="btn-reset" type="button">🎄 复位</button>
-    <button class="dock-btn icon-only" id="btn-guide" type="button" title="手势与交互指南">?</button>
+    <button class="dock-btn icon-only" id="btn-guide" type="button" title="交互与隐私说明">?</button>
   </div>
 
   <!-- Bottom Marquee -->
@@ -75,7 +75,7 @@
 
   <div class="toast" id="toast"></div>
 
-  <!-- Gesture Guide Modal -->
+  <!-- Interactive Guide Modal -->
   <div class="modal-backdrop" id="guide-modal">
     <div class="modal-card">
       <div class="modal-header">

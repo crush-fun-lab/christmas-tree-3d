@@ -53,10 +53,6 @@ function showToast(msg, duration = 2600) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
 }
 
-function updateStatus() {
-  // Status HUD removed for a cleaner stage
-}
-
 // Core Modules
 const audio = createAudioEngine({
   btnMusic,
@@ -335,8 +331,7 @@ btnFirework.addEventListener('click', triggerCelebrationFireworks);
 btnReset.addEventListener('click', () => {
   state.targetRotX = 0.05;
   state.targetCameraZ = 24.5;
-  state.pokeVelocity = 0;
-  setMode('tree', '状态: 圣诞魔法已就绪', '视角已复位 · 悬停卡片微倾');
+  setMode('tree');
 });
 
 if (btnEnterMagic && entryScreen) {
@@ -348,7 +343,6 @@ if (btnEnterMagic && entryScreen) {
     audio.ensureAudio();
     audio.startMusicPlayback();
     audio.playSfx('theme');
-    updateStatus('状态: ✨ 圣诞魔法点亮中...', '星光螺旋编织中 · 敬请期待', true);
     setTimeout(() => {
       entryScreen.style.display = 'none';
     }, 900);
@@ -391,7 +385,6 @@ function animate() {
     if (state.revealProgress >= 0.9 && !state.revealFireworkDone) {
       state.revealFireworkDone = true;
       triggerCelebrationFireworks();
-      updateStatus('状态: 圣诞魔法已就绪', '悬停卡片微倾 · 点击展开拍立得', false);
     }
   }
 

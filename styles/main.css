@@ -358,98 +358,6 @@ body[data-theme='cyber'] .title-text {
   background: rgba(255, 255, 255, 0.22);
 }
 
-/* Top-right Camera / Snowflake Widget */
-.cam-widget {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 25;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-}
-
-.cam-box {
-  position: relative;
-  width: 90px;
-  height: 66px;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 var(--glass-highlight);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, width 0.3s ease, height 0.3s ease;
-}
-
-.cam-box:hover {
-  transform: scale(1.04);
-  border-color: var(--accent-2);
-}
-
-.cam-box.active {
-  width: 128px;
-  height: 96px;
-  border-color: rgba(125, 211, 252, 0.6);
-}
-
-#cam-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1);
-  display: none;
-}
-
-#cam-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  display: none;
-}
-
-.snowflake-icon {
-  width: 38px;
-  height: 38px;
-  color: #bae6fd;
-  filter: drop-shadow(0 0 10px rgba(147, 197, 253, 0.7));
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cam-box:hover .snowflake-icon {
-  transform: rotate(45deg) scale(1.08);
-}
-
-.cam-toggle-btn {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--accent-1);
-  background: rgba(14, 19, 30, 0.76);
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  padding: 3px 12px;
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-  transition: all 0.22s ease;
-}
-
-.cam-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: var(--accent-2);
-  transform: translateY(-1px);
-}
-
 /* Bottom Interactive Glass Dock */
 .controls-dock {
   position: fixed;
@@ -1008,26 +916,6 @@ body[data-theme='cyber'] .title-text {
 
   .music-track-name {
     max-width: 96px;
-  }
-
-  .cam-widget {
-    top: 104px;
-    right: 10px;
-  }
-
-  .cam-box {
-    width: 64px;
-    height: 48px;
-  }
-
-  .cam-box.active {
-    width: 92px;
-    height: 68px;
-  }
-
-  .snowflake-icon {
-    width: 26px;
-    height: 26px;
   }
 
   .dock-btn {
