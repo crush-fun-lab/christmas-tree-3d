@@ -4,7 +4,6 @@ import { createAudioEngine } from './audio.js';
 import { createStardustOverlay } from './stardust.js';
 import { createTreeScene, SPIRAL_TURNS, TREE_BASE_RADIUS, TREE_HEIGHT } from './scene.js';
 import { createPolaroidManager } from './polaroids.js';
-import { createGestureController } from './gestures.js';
 
 const THREE = window.THREE;
 
@@ -20,17 +19,10 @@ const btnEnterMagic = document.getElementById('btn-enter-magic');
 const titleText = document.getElementById('title-text');
 const themeBar = document.getElementById('theme-bar');
 const marqueeTrack = document.getElementById('marquee-track');
-const camBox = document.getElementById('cam-box');
-const camToggleBtn = document.getElementById('cam-toggle-btn');
-const camVideo = document.getElementById('cam-video');
-const camOverlay = document.getElementById('cam-overlay');
-const snowflakeIcon = document.getElementById('snowflake-icon');
 const galleryPill = document.getElementById('gallery-pill');
 const galleryCounter = document.getElementById('gallery-counter');
 const btnFlipCard = document.getElementById('btn-flip-card');
 const btnMode = document.getElementById('btn-mode');
-const btnPrev = document.getElementById('btn-prev');
-const btnNext = document.getElementById('btn-next');
 const btnFirework = document.getElementById('btn-firework');
 const btnSfx = document.getElementById('btn-sfx');
 const btnMusic = document.getElementById('btn-music');
@@ -200,19 +192,6 @@ function flipFocusedCard() {
 
 btnFlipCard.addEventListener('click', flipFocusedCard);
 
-// Webcam Hand Gestures (on-demand)
-createGestureController({
-  camBox,
-  camToggleBtn,
-  camVideo,
-  camOverlay,
-  snowflakeIcon,
-  setMode,
-  updateGalleryCounter: polaroidMgr.updateGalleryCounter,
-  updateStatus,
-  showToast,
-});
-
 // Pointer, Raycasting, Hover & Touch
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
@@ -351,8 +330,6 @@ container.addEventListener(
 
 // Dock & Modal Button Handlers
 btnMode.addEventListener('click', () => setMode(state.mode === 'tree' ? 'exploded' : 'tree'));
-btnPrev.addEventListener('click', () => stepCarousel(-1));
-btnNext.addEventListener('click', () => stepCarousel(1));
 btnFirework.addEventListener('click', triggerCelebrationFireworks);
 
 btnReset.addEventListener('click', () => {

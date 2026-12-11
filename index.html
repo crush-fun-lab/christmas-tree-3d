@@ -51,25 +51,6 @@
   </div>
   <input id="audio-input" type="file" accept="audio/*" />
 
-  <!-- Top-right Camera / Snowflake Widget -->
-  <div class="cam-widget">
-    <div class="cam-box" id="cam-box" title="开启或关闭摄像头手势识别（仅浏览器本地运行）">
-      <svg class="snowflake-icon" id="snowflake-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="12" y1="2" x2="12" y2="22" />
-        <line x1="2" y1="12" x2="22" y2="12" />
-        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
-        <line x1="19.07" y1="4.93" x2="4.93" y2="19.07" />
-        <polyline points="9 4 12 7 15 4" />
-        <polyline points="9 20 12 17 15 20" />
-        <polyline points="4 9 7 12 4 15" />
-        <polyline points="20 9 17 12 20 15" />
-      </svg>
-      <video id="cam-video" playsinline muted></video>
-      <canvas id="cam-overlay"></canvas>
-    </div>
-    <button class="cam-toggle-btn" id="cam-toggle-btn" type="button">OPEN</button>
-  </div>
-
   <!-- Gallery Context Bar -->
   <div class="gallery-pill" id="gallery-pill">
     <span id="gallery-counter">1 / 12 · Alpine Cabin</span>
@@ -79,8 +60,6 @@
   <!-- Bottom Interactive Dock -->
   <div class="controls-dock">
     <button class="dock-btn primary" id="btn-mode" type="button">✨ 五指炸裂</button>
-    <button class="dock-btn icon-only" id="btn-prev" type="button" title="上一张照片">◀</button>
-    <button class="dock-btn icon-only" id="btn-next" type="button" title="下一张照片">▶</button>
     <span class="dock-sep"></span>
     <button class="dock-btn" id="btn-firework" type="button">🎇 放烟花</button>
     <button class="dock-btn" id="btn-sfx" type="button">🔔 音效开</button>
@@ -116,13 +95,6 @@
           <div class="guide-desc">
             <strong>磁吸微倾 &amp; 魔法星尘拖尾</strong>
             <p>移动鼠标自带星尘光尾；悬停任意拍立得会触发 3D 磁吸微倾与流光高光；支持鼠标拖拽、滚轮缩放与方向键翻页。</p>
-          </div>
-        </li>
-        <li class="guide-item">
-          <span class="guide-emoji">✋</span>
-          <div class="guide-desc">
-            <strong>摄像头手势识别（右上角 OPEN）</strong>
-            <p>五指张开炸裂展开照片墙，左右挥手翻页，握拳还原圣诞树，单指拨动加速旋转。摄像头画面仅在本地推理，不上传任何服务器。</p>
           </div>
         </li>
         <li class="guide-item">
