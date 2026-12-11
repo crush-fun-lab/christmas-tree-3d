@@ -134,33 +134,49 @@ export function createTreeScene(container) {
   const treeColorSeed = new Float32Array(TREE_PARTICLE_COUNT);
   const treeNormH = new Float32Array(TREE_PARTICLE_COUNT);
 
+  const treeRaw = [];
   for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
     const t = Math.pow(Math.random(), 0.78);
     const y = (0.5 - t) * TREE_HEIGHT;
-    treeNormH[i] = Math.max(0, Math.min(1, (y + TREE_HEIGHT * 0.5) / TREE_HEIGHT));
     const tierWave = 1 + 0.12 * Math.sin(t * Math.PI * 11);
     const maxR = t * TREE_BASE_RADIUS * tierWave;
     const r = maxR * (0.42 + 0.58 * Math.pow(Math.random(), 0.35));
     const angle = Math.random() * Math.PI * 2;
-
-    treeBasePos[i * 3] = Math.cos(angle) * r;
-    treeBasePos[i * 3 + 1] = y;
-    treeBasePos[i * 3 + 2] = Math.sin(angle) * r;
-    treePositions[i * 3] = treeBasePos[i * 3];
-    treePositions[i * 3 + 1] = y;
-    treePositions[i * 3 + 2] = treeBasePos[i * 3 + 2];
 
     const u = Math.random();
     const v = Math.random();
     const theta = u * 2.0 * Math.PI;
     const phi = Math.acos(2.0 * v - 1.0);
     const explodeR = 7.8 + Math.random() * 17.5;
-    treeExplodePos[i * 3] = explodeR * Math.sin(phi) * Math.cos(theta) * 1.35;
-    treeExplodePos[i * 3 + 1] = explodeR * Math.cos(phi) * 0.85;
-    treeExplodePos[i * 3 + 2] = explodeR * Math.sin(phi) * Math.sin(theta) - 2.5;
 
-    treePhases[i] = Math.random() * Math.PI * 2;
-    treeColorSeed[i] = Math.random();
+    treeRaw.push({
+      bx: Math.cos(angle) * r,
+      by: y,
+      bz: Math.sin(angle) * r,
+      ex: explodeR * Math.sin(phi) * Math.cos(theta) * 1.35,
+      ey: explodeR * Math.cos(phi) * 0.85,
+      ez: explodeR * Math.sin(phi) * Math.sin(theta) - 2.5,
+      phase: Math.random() * Math.PI * 2,
+      seed: Math.random(),
+      normH: Math.max(0, Math.min(1, (y + TREE_HEIGHT * 0.5) / TREE_HEIGHT)),
+    });
+  }
+  treeRaw.sort((a, b) => a.normH - b.normH);
+
+  for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
+    const p = treeRaw[i];
+    treeBasePos[i * 3] = p.bx;
+    treeBasePos[i * 3 + 1] = p.by;
+    treeBasePos[i * 3 + 2] = p.bz;
+    treePositions[i * 3] = p.bx;
+    treePositions[i * 3 + 1] = p.by;
+    treePositions[i * 3 + 2] = p.bz;
+    treeExplodePos[i * 3] = p.ex;
+    treeExplodePos[i * 3 + 1] = p.ey;
+    treeExplodePos[i * 3 + 2] = p.ez;
+    treePhases[i] = p.phase;
+    treeColorSeed[i] = p.seed;
+    treeNormH[i] = p.normH;
   }
 
   treeGeo.setAttribute('position', new THREE.BufferAttribute(treePositions, 3));
@@ -175,6 +191,7 @@ export function createTreeScene(container) {
     depthWrite: false,
   });
   const treePoints = new THREE.Points(treeGeo, treeMat);
+  treePoints.frustumCulled = false;
   treeGroup.add(treePoints);
 
   function recolorTreeParticles(themeKey) {
@@ -212,7 +229,7 @@ export function createTreeScene(container) {
   const ribbonNormH = new Float32Array(RIBBON_POINTS);
 
   for (let i = 0; i < RIBBON_POINTS; i++) {
-    const t = i / (RIBBON_POINTS - 1);
+    const t = 1 - i / (RIBBON_POINTS - 1);
     const y = (0.48 - t * 0.96) * TREE_HEIGHT;
     ribbonNormH[i] = Math.max(0, Math.min(1, 1 - t));
     const r = (t * TREE_BASE_RADIUS + 0.35) * (1 + 0.04 * Math.sin(t * 20));
@@ -243,6 +260,7 @@ export function createTreeScene(container) {
     depthWrite: false,
   });
   const ribbonPoints = new THREE.Points(ribbonGeo, ribbonMat);
+  ribbonPoints.frustumCulled = false;
   treeGroup.add(ribbonPoints);
 
   const ribbonCurvePts = [];
@@ -283,7 +301,7 @@ export function createTreeScene(container) {
   ];
 
   for (let i = 0; i < FAIRY_COUNT; i++) {
-    const t = i / (FAIRY_COUNT - 1);
+    const t = 1 - i / (FAIRY_COUNT - 1);
     const y = (0.46 - t * 0.92) * TREE_HEIGHT;
     fairyNormH[i] = Math.max(0, Math.min(1, 1 - t));
     const r = t * TREE_BASE_RADIUS + 0.42;
@@ -320,6 +338,7 @@ export function createTreeScene(container) {
     depthWrite: false,
   });
   const fairyPoints = new THREE.Points(fairyGeo, fairyMat);
+  fairyPoints.frustumCulled = false;
   treeGroup.add(fairyPoints);
 
   // Orbiting fireflies
@@ -967,7 +986,7 @@ export function createTreeScene(container) {
       revealCometMat.opacity = 0;
     }
 
-    // Tree particles morph + warm twinkle + bottom-up spiral reveal
+    // Tree particles morph + warm twinkle + bottom-up spiral reveal (via drawRange)
     const hasStartedReveal = rv > 0.001;
     treePoints.visible = hasStartedReveal;
     ribbonPoints.visible = hasStartedReveal;
@@ -980,18 +999,18 @@ export function createTreeScene(container) {
       const cosS = Math.cos(swirlAngle);
       const sinS = Math.sin(swirlAngle);
 
-      for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
-        const i3 = i * 3;
-        let localRev = 1;
-        if (isRevealing) {
-          localRev = Math.max(0, Math.min(1, (revealWave - treeNormH[i]) / 0.15));
-          if (localRev <= 0.02) {
-            posArr[i3] = 0;
-            posArr[i3 + 1] = 1e6;
-            posArr[i3 + 2] = 0;
-            continue;
-          }
+      let treeDrawCount = TREE_PARTICLE_COUNT;
+      if (isRevealing) {
+        treeDrawCount = 0;
+        while (treeDrawCount < TREE_PARTICLE_COUNT && treeNormH[treeDrawCount] <= revealWave) {
+          treeDrawCount++;
         }
+      }
+      treeGeo.setDrawRange(0, treeDrawCount);
+
+      for (let i = 0; i < treeDrawCount; i++) {
+        const i3 = i * 3;
+        const localRev = isRevealing ? Math.max(0.05, Math.min(1, (revealWave - treeNormH[i]) / 0.15)) : 1;
 
         let x = treeBasePos[i3] + (treeExplodePos[i3] - treeBasePos[i3]) * ef;
         let y = treeBasePos[i3 + 1] + (treeExplodePos[i3 + 1] - treeBasePos[i3 + 1]) * ef;
@@ -1021,7 +1040,7 @@ export function createTreeScene(container) {
         posArr[i3 + 2] = z;
 
         const twinkle = 0.72 + 0.36 * Math.sin(elapsed * 3.1 + treePhases[i]);
-        const flashBoost = localRev < 0.999 ? Math.pow(localRev, 0.45) * (1 + (1 - localRev) * 1.6) : 1;
+        const flashBoost = localRev < 0.999 ? Math.pow(localRev, 0.4) * (1 + (1 - localRev) * 1.6) : 1;
         colArr[i3] = Math.min(1, treeBaseColors[i3] * twinkle * flashBoost);
         colArr[i3 + 1] = Math.min(1, treeBaseColors[i3 + 1] * twinkle * flashBoost);
         colArr[i3 + 2] = Math.min(1, treeBaseColors[i3 + 2] * twinkle * flashBoost);
@@ -1029,22 +1048,25 @@ export function createTreeScene(container) {
       treeGeo.attributes.position.needsUpdate = true;
       treeGeo.attributes.color.needsUpdate = true;
 
-      // Spiral ribbon morph + reveal
+      // Spiral ribbon morph + reveal (via drawRange)
       const ribArr = ribbonGeo.attributes.position.array;
       const ribColArr = ribbonGeo.attributes.color.array;
-      for (let i = 0; i < RIBBON_POINTS; i++) {
-        const i3 = i * 3;
-        const localRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - ribbonNormH[i]) / 0.14)) : 1;
-        if (localRev <= 0.02) {
-          ribArr[i3] = 0;
-          ribArr[i3 + 1] = 1e6;
-          ribArr[i3 + 2] = 0;
-          continue;
+      let ribbonDrawCount = RIBBON_POINTS;
+      if (isRevealing) {
+        ribbonDrawCount = 0;
+        while (ribbonDrawCount < RIBBON_POINTS && ribbonNormH[ribbonDrawCount] <= revealWave) {
+          ribbonDrawCount++;
         }
+      }
+      ribbonGeo.setDrawRange(0, ribbonDrawCount);
+
+      for (let i = 0; i < ribbonDrawCount; i++) {
+        const i3 = i * 3;
+        const localRev = isRevealing ? Math.max(0.05, Math.min(1, (revealWave - ribbonNormH[i]) / 0.14)) : 1;
         ribArr[i3] = ribbonBasePos[i3] + (ribbonExplodePos[i3] - ribbonBasePos[i3]) * ef;
         ribArr[i3 + 1] = ribbonBasePos[i3 + 1] + (ribbonExplodePos[i3 + 1] - ribbonBasePos[i3 + 1]) * ef;
         ribArr[i3 + 2] = ribbonBasePos[i3 + 2] + (ribbonExplodePos[i3 + 2] - ribbonBasePos[i3 + 2]) * ef;
-        const rb = localRev < 0.999 ? Math.pow(localRev, 0.45) * (1 + (1 - localRev) * 1.4) : 1;
+        const rb = localRev < 0.999 ? Math.pow(localRev, 0.4) * (1 + (1 - localRev) * 1.4) : 1;
         ribColArr[i3] = Math.min(1, ribbonBaseColors[i3] * rb);
         ribColArr[i3 + 1] = Math.min(1, ribbonBaseColors[i3 + 1] * rb);
         ribColArr[i3 + 2] = Math.min(1, ribbonBaseColors[i3 + 2] * rb);
@@ -1052,23 +1074,26 @@ export function createTreeScene(container) {
       ribbonGeo.attributes.position.needsUpdate = true;
       ribbonGeo.attributes.color.needsUpdate = true;
 
-      // Counter-spiraling chasing fairy lights + reveal
+      // Counter-spiraling chasing fairy lights + reveal (via drawRange)
       const fPos = fairyGeo.attributes.position.array;
       const fCol = fairyGeo.attributes.color.array;
-      for (let i = 0; i < FAIRY_COUNT; i++) {
-        const i3 = i * 3;
-        const localRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - fairyNormH[i]) / 0.14)) : 1;
-        if (localRev <= 0.02) {
-          fPos[i3] = 0;
-          fPos[i3 + 1] = 1e6;
-          fPos[i3 + 2] = 0;
-          continue;
+      let fairyDrawCount = FAIRY_COUNT;
+      if (isRevealing) {
+        fairyDrawCount = 0;
+        while (fairyDrawCount < FAIRY_COUNT && fairyNormH[fairyDrawCount] <= revealWave) {
+          fairyDrawCount++;
         }
+      }
+      fairyGeo.setDrawRange(0, fairyDrawCount);
+
+      for (let i = 0; i < fairyDrawCount; i++) {
+        const i3 = i * 3;
+        const localRev = isRevealing ? Math.max(0.05, Math.min(1, (revealWave - fairyNormH[i]) / 0.14)) : 1;
         fPos[i3] = fairyBasePos[i3] + (fairyExplodePos[i3] - fairyBasePos[i3]) * ef;
         fPos[i3 + 1] = fairyBasePos[i3 + 1] + (fairyExplodePos[i3 + 1] - fairyBasePos[i3 + 1]) * ef;
         fPos[i3 + 2] = fairyBasePos[i3 + 2] + (fairyExplodePos[i3 + 2] - fairyBasePos[i3 + 2]) * ef;
         const chase =
-          (0.45 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(i * 0.28 - elapsed * 5.2), 2)) * Math.pow(localRev, 0.45);
+          (0.45 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(i * 0.28 - elapsed * 5.2), 2)) * Math.pow(localRev, 0.4);
         fCol[i3] = Math.min(1, fairyBaseCols[i3] * chase);
         fCol[i3 + 1] = Math.min(1, fairyBaseCols[i3 + 1] * chase);
         fCol[i3 + 2] = Math.min(1, fairyBaseCols[i3 + 2] * chase);
