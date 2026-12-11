@@ -587,14 +587,14 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const rawCardEf = Math.max(0, Math.min(1, (ef - p.waveDelay * 0.45) / (1 - p.waveDelay * 0.45)));
       const cef = rawCardEf * rawCardEf * (3 - 2 * rawCardEf);
 
-      // 1. Tree-mounted position
-      const ang = p.treeAngle + state.treeRotY;
+      // 1. Tree-mounted position (matches Three.js right-handed rotation.y = +treeRotY)
+      const ang = p.treeAngle - state.treeRotY;
       const treeX = Math.cos(ang) * (p.treeR + p.hoverLerp * 0.36);
       const treeZ = Math.sin(ang) * (p.treeR + p.hoverLerp * 0.36);
       const treeY = p.treeY + Math.sin(elapsed * 1.4 + p.swayPhase) * 0.06;
 
-      // 2. Wide 3D zero-gravity nebula position (broad elliptical shell with independent drift)
-      const fAng = p.floatAngle + state.treeRotY + elapsed * p.floatOrbitSpeed * cef;
+      // 2. Wide 3D zero-gravity nebula position (syncs rotation direction with tree & particles)
+      const fAng = p.floatAngle - state.treeRotY + elapsed * p.floatOrbitSpeed * cef;
       const driftR = p.floatRadius + Math.sin(elapsed * 0.55 + p.swayPhase) * 0.75;
       const floatX = Math.cos(fAng) * driftR * 1.32;
       const floatZ = Math.sin(fAng) * driftR * 0.92 - 2.6;
@@ -626,8 +626,8 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         baseZ + (focusZ - baseZ) * fl
       );
 
-      // Scales (smooth, no spring bounce; depth-aware presence in wide space)
-      const treeScale = 0.54 + p.hoverLerp * 0.1;
+      // Scales (compact on tree to leave room for more photos; generous when floating/focused)
+      const treeScale = 0.38 + p.hoverLerp * 0.1;
       const floatScale = 0.92 + p.hoverLerp * 0.18;
       const baseScale = treeScale + (floatScale - treeScale) * cef;
       const focusScale = 1.94;
