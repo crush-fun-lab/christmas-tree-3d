@@ -18,7 +18,6 @@ const entryScreen = document.getElementById('entry-screen');
 const btnEnterMagic = document.getElementById('btn-enter-magic');
 const titleText = document.getElementById('title-text');
 const themeBar = document.getElementById('theme-bar');
-const marqueeTrack = document.getElementById('marquee-track');
 const galleryPill = document.getElementById('gallery-pill');
 const galleryCounter = document.getElementById('gallery-counter');
 const btnFlipCard = document.getElementById('btn-flip-card');
@@ -27,13 +26,10 @@ const btnFirework = document.getElementById('btn-firework');
 const btnSfx = document.getElementById('btn-sfx');
 const btnMusic = document.getElementById('btn-music');
 const btnReset = document.getElementById('btn-reset');
-const btnGuide = document.getElementById('btn-guide');
 const btnTrackNext = document.getElementById('btn-track-next');
 const btnUploadAudio = document.getElementById('btn-upload-audio');
 const audioInput = document.getElementById('audio-input');
 const musicTrackNameEl = document.getElementById('music-track-name');
-const guideModal = document.getElementById('guide-modal');
-const guideClose = document.getElementById('guide-close');
 const toastEl = document.getElementById('toast');
 
 if (entryKicker) {
@@ -91,7 +87,6 @@ function applyTheme(themeKey, silent) {
 
   document.body.setAttribute('data-theme', themeKey);
   titleText.textContent = cfg.title;
-  marqueeTrack.textContent = cfg.marquee;
 
   treeScene.applyThemeToScene(themeKey);
 
@@ -349,17 +344,10 @@ if (btnEnterMagic && entryScreen) {
   });
 }
 
-btnGuide.addEventListener('click', () => guideModal.classList.add('open'));
-guideClose.addEventListener('click', () => guideModal.classList.remove('open'));
-guideModal.addEventListener('click', (e) => {
-  if (e.target === guideModal) guideModal.classList.remove('open');
-});
-
 window.addEventListener('keydown', (e) => {
   const tag = (document.activeElement && document.activeElement.tagName) || '';
   const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
   if (e.key === 'Escape') {
-    guideModal.classList.remove('open');
     unfocusCard();
     return;
   }
