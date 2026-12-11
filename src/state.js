@@ -10,6 +10,7 @@ export const state = {
   carouselIndex: 0,
   currentCarousel: 0,
   carouselVel: 0,
+  focusedCardIndex: -1,
   treeRotY: 0,
   treeRotX: 0.05,
   targetRotY: 0,

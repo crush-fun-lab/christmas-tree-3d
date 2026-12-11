@@ -315,7 +315,8 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
   function updateGalleryCounter() {
     const n = polaroids.length;
     if (!n) return;
-    const idx = ((Math.round(state.carouselIndex) % n) + n) % n;
+    const rawIdx = state.focusedCardIndex >= 0 ? state.focusedCardIndex : Math.round(state.carouselIndex);
+    const idx = ((rawIdx % n) + n) % n;
     galleryCounter.textContent = idx + 1 + ' / ' + n + ' · ' + polaroids[idx].caption;
   }
 
@@ -389,6 +390,15 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const treeAngle = t * Math.PI * 2 * SPIRAL_TURNS + 0.45;
       const tiltZ = (i % 2 === 0 ? 1 : -1) * (0.06 + (i % 3) * 0.025);
 
+      // 3D floating cloud coordinates (evenly distributed around a lush 3D nebula shell)
+      const goldenAngle = 2.399963229728653;
+      const frac = (i + 0.5) / Math.max(count, 1);
+      const floatAngle = i * goldenAngle;
+      const floatY = (0.5 - frac) * 9.2 + Math.sin(i * 1.9) * 0.65;
+      const layerR = 7.4 + ((i % 3) * 1.65) + Math.cos(i * 1.3) * 0.7;
+      const floatTiltX = ((i % 3) - 1) * 0.08;
+      const floatTiltZ = (i % 2 === 0 ? 1 : -1) * (0.05 + (i % 4) * 0.025);
+
       photoGroup.add(holder);
       polaroids.push({
         index: i,
@@ -403,20 +413,25 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         treeR,
         treeAngle,
         tiltZ,
+        floatAngle,
+        floatRadius: layerR,
+        floatY,
+        floatTiltX,
+        floatTiltZ,
         swayPhase: Math.random() * Math.PI * 2,
         sheenMat,
         hoverLerp: 0,
+        focusLerp: 0,
         tiltX: 0,
         tiltY: 0,
         flipAngle: 0,
-        flipVel: 0,
-        focusPop: 0,
-        waveDelay: (i / Math.max(count, 1)) * 0.24,
+        waveDelay: (i / Math.max(count, 1)) * 0.16,
       });
     }
 
     state.carouselIndex = 0;
     state.currentCarousel = 0;
+    state.focusedCardIndex = -1;
     state.flippedCardIndex = -1;
     updateGalleryCounter();
   }
@@ -456,13 +471,16 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
   }
 
   function updatePolaroids(dt, elapsed, ef) {
-    const cForce = (state.carouselIndex - state.currentCarousel) * 28.0;
-    state.carouselVel = (state.carouselVel + cForce * dt) * Math.pow(0.04, dt);
-    state.currentCarousel += state.carouselVel * dt;
-
     const rv = Math.max(0, Math.min(1, state.revealProgress));
     const isRevealing = rv < 0.999;
     const revealWave = rv * 1.14 - 0.08;
+    const hasFocused = state.focusedCardIndex >= 0;
+
+    // Smooth non-bouncy exponential damping factors
+    const focusAlpha = 1 - Math.exp(-8.5 * dt);
+    const flipAlpha = 1 - Math.exp(-9.5 * dt);
+    const hoverAlpha = 1 - Math.exp(-10.0 * dt);
+    const tiltAlpha = 1 - Math.exp(-9.0 * dt);
 
     const n = polaroids.length;
     for (let i = 0; i < n; i++) {
@@ -474,85 +492,93 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         continue;
       }
       p.holder.visible = true;
-      const c1 = 1.70158;
-      const c3 = c1 + 1;
-      const cardPop = cardRev < 0.999 ? 1 + c3 * Math.pow(cardRev - 1, 3) + c1 * Math.pow(cardRev - 1, 2) : 1;
+      const smoothRev = cardRev * cardRev * (3 - 2 * cardRev);
 
-      const isHovered = state.hoverCardIndex === i;
-      p.hoverLerp += ((isHovered ? 1 : 0) - p.hoverLerp) * 0.14;
+      const isFocused = state.focusedCardIndex === i;
+      const isHovered = state.hoverCardIndex === i && (!hasFocused || isFocused);
+      p.hoverLerp += ((isHovered ? 1 : 0) - p.hoverLerp) * hoverAlpha;
+      p.focusLerp += ((isFocused ? 1 : 0) - p.focusLerp) * focusAlpha;
 
-      const targetFlip = state.mode === 'exploded' && state.flippedCardIndex === i ? Math.PI : 0;
-      const flipForce = (targetFlip - p.flipAngle) * 34.0;
-      p.flipVel = (p.flipVel + flipForce * dt) * Math.exp(-6.2 * dt);
-      p.flipAngle += p.flipVel * dt;
-      p.focusPop *= Math.exp(-7.5 * dt);
+      const targetFlip = isFocused && state.flippedCardIndex === i ? Math.PI : 0;
+      p.flipAngle += (targetFlip - p.flipAngle) * flipAlpha;
 
-      const rawCardEf = Math.max(0, Math.min(1, (ef - p.waveDelay * 0.65) / (1 - p.waveDelay * 0.65)));
+      const rawCardEf = Math.max(0, Math.min(1, (ef - p.waveDelay * 0.45) / (1 - p.waveDelay * 0.45)));
       const cef = rawCardEf * rawCardEf * (3 - 2 * rawCardEf);
 
+      // 1. Tree-mounted position
       const ang = p.treeAngle + state.treeRotY;
-      const treeX = Math.cos(ang) * (p.treeR + p.hoverLerp * 0.48);
-      const treeZ = Math.sin(ang) * (p.treeR + p.hoverLerp * 0.48);
-      const treeY = p.treeY + Math.sin(elapsed * 1.8 + p.swayPhase) * 0.07;
+      const treeX = Math.cos(ang) * (p.treeR + p.hoverLerp * 0.36);
+      const treeZ = Math.sin(ang) * (p.treeR + p.hoverLerp * 0.36);
+      const treeY = p.treeY + Math.sin(elapsed * 1.4 + p.swayPhase) * 0.06;
 
-      let rel = i - state.currentCarousel;
-      while (rel > n / 2) rel -= n;
-      while (rel < -n / 2) rel += n;
+      // 2. 3D floating nebula position (suspends in mid-air like particles & ornaments)
+      const fAng = p.floatAngle + state.treeRotY;
+      const floatX = Math.cos(fAng) * p.floatRadius;
+      const floatZ = Math.sin(fAng) * p.floatRadius - 1.5;
+      const floatY = p.floatY + Math.sin(elapsed * 0.85 + p.swayPhase) * 0.38;
 
-      const galX = rel * 2.95;
-      const absRel = Math.abs(rel);
-      const centerFocus = Math.max(0, 1 - absRel * 0.46);
-      const flipArcLift = Math.sin(Math.min(Math.PI, Math.max(0, p.flipAngle))) * 1.45;
-      const galZ =
-        9.95 - Math.min(absRel, 4.5) * 1.72 - absRel * absRel * 0.15 + p.hoverLerp * 0.6 + flipArcLift;
-      const galY = -0.12 + Math.sin(elapsed * 1.5 + p.swayPhase) * 0.08 + p.hoverLerp * 0.2 + flipArcLift * 0.12;
+      const baseX = treeX + (floatX - treeX) * cef;
+      const baseY = treeY + (floatY - treeY) * cef;
+      const baseZ = treeZ + (floatZ - treeZ) * cef;
 
-      const arcBoost = Math.sin(cef * Math.PI) * 1.1;
+      // 3. Focused closeup position (centered comfortably in front of camera)
+      const focusX = 0;
+      const focusY = -0.15;
+      const focusZ = Math.max(6.5, state.cameraZ - 11.2);
+      const fl = p.focusLerp;
+
       p.holder.position.set(
-        treeX + (galX - treeX) * cef,
-        treeY + (galY - treeY) * cef + arcBoost * 0.35,
-        treeZ + (galZ - treeZ) * cef + arcBoost * 0.6
+        baseX + (focusX - baseX) * fl,
+        baseY + (focusY - baseY) * fl,
+        baseZ + (focusZ - baseZ) * fl
       );
 
-      const treeScale = (0.54 + p.hoverLerp * 0.14) * cardPop;
-      const galScale = (1.02 + centerFocus * 0.86 + p.hoverLerp * 0.09 + p.focusPop) * cardPop;
-      p.holder.scale.setScalar(treeScale + (galScale - treeScale) * cef);
+      // Scales (smooth, no spring bounce)
+      const treeScale = 0.54 + p.hoverLerp * 0.1;
+      const floatScale = 0.82 + p.hoverLerp * 0.14;
+      const baseScale = treeScale + (floatScale - treeScale) * cef;
+      const focusScale = 1.92;
+      p.holder.scale.setScalar((baseScale + (focusScale - baseScale) * fl) * smoothRev);
 
+      // Rotations
       const treeRotYCard = -ang + Math.PI / 2;
-      const galRotYCard = -rel * 0.21;
-      let diffY = ((galRotYCard - treeRotYCard + Math.PI) % (Math.PI * 2)) - Math.PI;
-      if (diffY < -Math.PI) diffY += Math.PI * 2;
+      // Gently face toward the viewer while floating in 3D space
+      const floatRotYCard = Math.atan2(-floatX, state.cameraZ - floatZ) * 0.55;
+      let diffFloatY = ((floatRotYCard - treeRotYCard + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diffFloatY < -Math.PI) diffFloatY += Math.PI * 2;
+      const unfocusRotY = treeRotYCard + diffFloatY * cef;
 
-      const targetTiltY = isHovered ? state.hoverNormX * 0.26 : 0;
-      const targetTiltX = isHovered ? -state.hoverNormY * 0.18 : 0;
-      p.tiltY += (targetTiltY - p.tiltY) * 0.12;
-      p.tiltX += (targetTiltX - p.tiltX) * 0.12;
+      let diffFocusY = ((0 - unfocusRotY + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diffFocusY < -Math.PI) diffFocusY += Math.PI * 2;
 
-      const flipPitch = Math.sin(p.flipAngle) * 0.12 + p.flipVel * 0.025;
+      const targetTiltY = isHovered ? state.hoverNormX * 0.18 : 0;
+      const targetTiltX = isHovered ? -state.hoverNormY * 0.12 : 0;
+      p.tiltY += (targetTiltY - p.tiltY) * tiltAlpha;
+      p.tiltX += (targetTiltX - p.tiltX) * tiltAlpha;
 
-      p.holder.rotation.y = treeRotYCard + diffY * cef + p.flipAngle + p.tiltY;
-      p.holder.rotation.x = p.tiltX + flipPitch;
-      p.holder.rotation.z = p.tiltZ * (1 - cef) - p.flipVel * 0.018;
+      const baseRotX = p.floatTiltX * cef * (1 - fl);
+      const baseRotZ = (p.tiltZ * (1 - cef) + p.floatTiltZ * cef) * (1 - fl);
 
-      const autoShimmer = cef > 0.8 && centerFocus > 0.7 ? (elapsed * 0.35 + i * 0.2) % 2.4 : 0;
-      const sheenOffset = isHovered ? state.hoverNormX * 0.45 : autoShimmer - 0.6;
+      p.holder.rotation.y = unfocusRotY + diffFocusY * fl + p.flipAngle + p.tiltY;
+      p.holder.rotation.x = baseRotX + p.tiltX;
+      p.holder.rotation.z = baseRotZ;
+
+      // Subtle sheen & aura
+      const sheenOffset = isHovered ? state.hoverNormX * 0.42 : -0.6;
       p.sheenMat.map.offset.set(sheenOffset, sheenOffset * 0.5);
-      const sheenAlpha = isHovered
-        ? 0.48 * p.hoverLerp
-        : cef > 0.8 && centerFocus > 0.7 && autoShimmer < 1.1
-          ? Math.sin((autoShimmer / 1.1) * Math.PI) * 0.34
-          : 0;
+      const sheenAlpha = isHovered ? 0.42 * p.hoverLerp : 0;
       p.sheenMat.opacity = Math.max(0, sheenAlpha * (Math.cos(p.flipAngle) > 0 ? 1 : 0));
 
-      const auraTarget = Math.max(p.hoverLerp * 0.38, cef * centerFocus * 0.22 + flipArcLift * 0.14);
-      p.auraMat.opacity += (auraTarget - p.auraMat.opacity) * 0.14;
-      p.clipMesh.visible = cef < 0.65;
+      const auraTarget = Math.max(p.hoverLerp * 0.34, fl * 0.24);
+      p.auraMat.opacity += (auraTarget - p.auraMat.opacity) * hoverAlpha;
+      p.clipMesh.visible = cef < 0.55 && fl < 0.25;
 
-      const targetOpacity = cef > 0.4 ? Math.max(0.12, 1 - Math.max(0, absRel - 2.6) * 0.36) : 1;
+      // Dim non-focused cards slightly when viewing a single photo closeup
+      const targetOpacity = hasFocused && !isFocused ? 0.28 : 1;
       p.frontMat.transparent = targetOpacity < 0.99;
-      p.frontMat.opacity = targetOpacity;
+      p.frontMat.opacity += (targetOpacity - p.frontMat.opacity) * focusAlpha;
       p.backMat.transparent = targetOpacity < 0.99;
-      p.backMat.opacity = targetOpacity;
+      p.backMat.opacity += (targetOpacity - p.backMat.opacity) * focusAlpha;
     }
   }
 

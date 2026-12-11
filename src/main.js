@@ -20,9 +20,6 @@ const btnEnterMagic = document.getElementById('btn-enter-magic');
 const titleText = document.getElementById('title-text');
 const themeBar = document.getElementById('theme-bar');
 const marqueeTrack = document.getElementById('marquee-track');
-const statusDot = document.getElementById('status-dot');
-const statusLabel = document.getElementById('status-label');
-const statusSub = document.getElementById('status-sub');
 const camBox = document.getElementById('cam-box');
 const camToggleBtn = document.getElementById('cam-toggle-btn');
 const camVideo = document.getElementById('cam-video');
@@ -64,10 +61,8 @@ function showToast(msg, duration = 2600) {
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
 }
 
-function updateStatus(label, sub, isMagic) {
-  statusLabel.textContent = label;
-  statusSub.textContent = sub;
-  statusDot.classList.toggle('magic', !!isMagic);
+function updateStatus() {
+  // Status HUD removed for a cleaner stage
 }
 
 // Core Modules
@@ -133,52 +128,75 @@ applyTheme('classic', true);
 
 polaroidMgr.buildPolaroidCards(DEFAULT_PHOTOS);
 
-// Mode & Carousel Controls
-function setMode(newMode, reasonLabel, reasonSub) {
+// Mode & Floating Photo Focus Controls
+function focusCard(idx) {
+  const n = polaroidMgr.polaroids.length;
+  if (!n) return;
+  const normalized = ((idx % n) + n) % n;
+  state.focusedCardIndex = normalized;
+  state.carouselIndex = normalized;
+  state.flippedCardIndex = -1;
+  galleryPill.classList.add('visible');
+  polaroidMgr.updateGalleryCounter();
+  audio.playSfx('flip');
+}
+
+function unfocusCard() {
+  if (state.focusedCardIndex === -1) return;
+  state.focusedCardIndex = -1;
+  state.flippedCardIndex = -1;
+  galleryPill.classList.remove('visible');
+  audio.playSfx('gather');
+}
+
+function setMode(newMode) {
   const changed = state.mode !== newMode;
   state.mode = newMode;
   if (newMode === 'exploded') {
     state.targetExplode = 1;
     btnMode.textContent = '✊ 握拳收起';
     btnMode.classList.add('active');
-    galleryPill.classList.add('visible');
-    polaroidMgr.updateGalleryCounter();
-    if (changed) audio.playSfx('explode');
-    updateStatus(reasonLabel || '状态: ✋ 五指张开', reasonSub || '点击居中卡片可翻转明信片背面', true);
+    if (changed) {
+      state.focusedCardIndex = -1;
+      state.flippedCardIndex = -1;
+      galleryPill.classList.remove('visible');
+      audio.playSfx('explode');
+    }
   } else {
     state.targetExplode = 0;
+    state.focusedCardIndex = -1;
     state.flippedCardIndex = -1;
     btnMode.textContent = '✨ 五指炸裂';
     btnMode.classList.remove('active');
     galleryPill.classList.remove('visible');
     if (changed) audio.playSfx('gather');
-    updateStatus(reasonLabel || '状态: ✊ 握拳收起', reasonSub || '悬停卡片微倾 · 拖拽丝滑旋转', false);
   }
 }
 
 function stepCarousel(delta) {
+  const n = polaroidMgr.polaroids.length;
+  if (!n) return;
   if (state.mode !== 'exploded') {
-    setMode('exploded', '状态: ✋ 照片墙展开', '点击居中卡片翻转明信片背面');
+    setMode('exploded');
   }
-  if (!polaroidMgr.polaroids.length) return;
-  state.flippedCardIndex = -1;
-  state.carouselIndex = Math.round(state.carouselIndex + delta);
-  audio.playSfx('flip');
-  polaroidMgr.updateGalleryCounter();
+  const nextIdx =
+    state.focusedCardIndex >= 0
+      ? state.focusedCardIndex + delta
+      : delta > 0
+        ? 0
+        : n - 1;
+  focusCard(nextIdx);
 }
 
-function flipCurrentCenterCard() {
-  if (state.mode !== 'exploded' || !polaroidMgr.polaroids.length) return;
-  const n = polaroidMgr.polaroids.length;
-  const centerIdx = ((Math.round(state.carouselIndex) % n) + n) % n;
-  state.flippedCardIndex = state.flippedCardIndex === centerIdx ? -1 : centerIdx;
-  polaroidMgr.polaroids[centerIdx].flipVel += state.flippedCardIndex === centerIdx ? 2.6 : -2.6;
-  polaroidMgr.polaroids[centerIdx].focusPop = 0.14;
+function flipFocusedCard() {
+  if (state.focusedCardIndex < 0 || !polaroidMgr.polaroids.length) return;
+  const idx = state.focusedCardIndex;
+  state.flippedCardIndex = state.flippedCardIndex === idx ? -1 : idx;
   stardust.spawn(window.innerWidth * 0.5, window.innerHeight * 0.5, 16);
   audio.playSfx('flip');
 }
 
-btnFlipCard.addEventListener('click', flipCurrentCenterCard);
+btnFlipCard.addEventListener('click', flipFocusedCard);
 
 // Webcam Hand Gestures (on-demand)
 createGestureController({
@@ -228,27 +246,24 @@ function handleTapPolaroid(clientX, clientY) {
   raycaster.setFromCamera(pointerNDC, treeScene.camera);
   const meshes = polaroidMgr.polaroids.map((p) => p.frontMesh);
   const hits = raycaster.intersectObjects(meshes, false);
+  if (state.focusedCardIndex !== -1) {
+    const hitFocused = hits.length > 0 && hits[0].object.userData.polaroidIndex === state.focusedCardIndex;
+    if (hitFocused) {
+      // Tap the focused photo again to flip between front & back
+      flipFocusedCard();
+    } else {
+      // Tap anywhere outside the focused photo to retract it back into mid-air
+      unfocusCard();
+    }
+    return;
+  }
+
   if (hits.length > 0) {
     const idx = hits[0].object.userData.polaroidIndex;
     if (state.mode === 'tree') {
-      state.carouselIndex = idx;
-      state.flippedCardIndex = -1;
-      setMode('exploded', '状态: ✨ 拍立得特写', '再点居中卡片可翻转圣诞明信片');
-    } else {
-      const n = polaroidMgr.polaroids.length;
-      const curMod = ((Math.round(state.carouselIndex) % n) + n) % n;
-      if (idx === curMod) {
-        flipCurrentCenterCard();
-      } else {
-        let diff = idx - curMod;
-        if (diff > n / 2) diff -= n;
-        if (diff < -n / 2) diff += n;
-        state.flippedCardIndex = -1;
-        state.carouselIndex = Math.round(state.carouselIndex) + diff;
-        audio.playSfx('flip');
-        polaroidMgr.updateGalleryCounter();
-      }
+      setMode('exploded');
     }
+    focusCard(idx);
   }
 }
 
@@ -279,11 +294,7 @@ window.addEventListener('pointermove', (e) => {
   state.lastPointerX = e.clientX;
   state.lastPointerY = e.clientY;
 
-  if (state.mode === 'exploded') {
-    state.carouselIndex -= dx * 0.008;
-    state.flippedCardIndex = -1;
-    polaroidMgr.updateGalleryCounter();
-  } else {
+  if (state.focusedCardIndex === -1) {
     state.targetRotY += dx * 0.008;
     state.targetRotX = Math.max(-0.42, Math.min(0.52, state.targetRotX + dy * 0.0045));
   }
@@ -294,9 +305,6 @@ window.addEventListener('pointerup', (e) => {
   state.isDragging = false;
   if (!state.dragMoved) {
     handleTapPolaroid(e.clientX, e.clientY);
-  } else if (state.mode === 'exploded') {
-    state.carouselIndex = Math.round(state.carouselIndex);
-    polaroidMgr.updateGalleryCounter();
   }
 });
 
@@ -379,6 +387,7 @@ window.addEventListener('keydown', (e) => {
   const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
   if (e.key === 'Escape') {
     guideModal.classList.remove('open');
+    unfocusCard();
     return;
   }
   if (isTyping) return;
@@ -387,7 +396,7 @@ window.addEventListener('keydown', (e) => {
     setMode(state.mode === 'tree' ? 'exploded' : 'tree');
   } else if (e.key === 'ArrowLeft') stepCarousel(-1);
   else if (e.key === 'ArrowRight') stepCarousel(1);
-  else if (e.key === 'Enter' && state.mode === 'exploded') flipCurrentCenterCard();
+  else if (e.key === 'Enter' && state.focusedCardIndex >= 0) flipFocusedCard();
 });
 
 // Main Spring-Physics Animation Loop (starts immediately without waiting on window.load)
@@ -407,9 +416,9 @@ function animate() {
     }
   }
 
-  const force = (state.targetExplode - state.explodeFactor) * 18.0;
-  state.explodeVel = (state.explodeVel + force * dt) * Math.pow(0.08, dt);
-  state.explodeFactor = Math.max(0, Math.min(1.06, state.explodeFactor + state.explodeVel * dt));
+  // Smooth non-bouncy explosion transition (no jelly spring overshoot)
+  const expAlpha = 1 - Math.exp(-5.0 * dt);
+  state.explodeFactor += (state.targetExplode - state.explodeFactor) * expAlpha;
   const ef = Math.min(1, Math.max(0, state.explodeFactor));
 
   parallaxX += (targetParallaxX - parallaxX) * 0.06;

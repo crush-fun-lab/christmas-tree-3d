@@ -943,9 +943,7 @@ export function createTreeScene(container) {
 
   function easeOutBack(x) {
     const t = Math.max(0, Math.min(1, x));
-    const c1 = 1.70158;
-    const c3 = c1 + 1;
-    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    return t * t * (3 - 2 * t);
   }
 
   function updateScene(dt, elapsed, ef) {
@@ -954,6 +952,7 @@ export function createTreeScene(container) {
     const revealWave = rv * 1.14 - 0.04;
 
     camera.position.z += (state.targetCameraZ - camera.position.z) * 0.09;
+    state.cameraZ = camera.position.z;
 
     if (!state.isDragging) {
       const revealSpinBoost = rv > 0 && isRevealing ? Math.pow(1 - rv, 1.3) * 0.075 : 0;
