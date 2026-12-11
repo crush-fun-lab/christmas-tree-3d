@@ -1,4 +1,4 @@
-import { BRAND_CONFIG, DEFAULT_PHOTOS, HOLIDAY_YEAR, THEMES } from './config.js';
+import { DEFAULT_PHOTOS, HOLIDAY_YEAR, THEMES } from './config.js';
 import { state } from './state.js';
 import { createAudioEngine } from './audio.js';
 import { createStardustOverlay } from './stardust.js';
@@ -62,17 +62,6 @@ const toastEl = document.getElementById('toast');
 if (entryKicker) {
   entryKicker.textContent = `✦ ${HOLIDAY_YEAR} WINTER WONDERLAND ✦`;
 }
-['entry-brand-crest', 'brand-stage-crest'].forEach((id) => {
-  const el = document.getElementById(id);
-  if (!el || !BRAND_CONFIG) return;
-  el.href = BRAND_CONFIG.href;
-  el.setAttribute('aria-label', BRAND_CONFIG.ariaLabel);
-  const img = el.querySelector('img');
-  if (img) {
-    img.src = BRAND_CONFIG.wordmarkSrc;
-    img.alt = BRAND_CONFIG.name;
-  }
-});
 if (entryDesc) {
   entryDesc.innerHTML =
     `雪夜松枝、温暖木屋与 ${DEFAULT_PHOTOS.length} 张冬日拍立得明信片已就绪<br />` +

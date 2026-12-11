@@ -16,13 +16,7 @@
     "interactive-3d",
     "zero-build"
   ],
-  "author": "SimpleMkt",
   "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Lone3m-tech/christmas-tree-3d.git"
-  },
-  "homepage": "https://simplemkt.cn/zh/lab/christmas-tree-3d/",
   "engines": {
     "node": ">=18.0.0"
   }

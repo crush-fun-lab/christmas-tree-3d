@@ -1,17 +1,6 @@
 export const HOLIDAY_YEAR = new Date().getFullYear();
 
 /**
- * Brand crest configuration (centralized for easy fork replacement and
- * domestic/international lab deployment overrides).
- */
-export const BRAND_CONFIG = {
-  name: 'SimpleMkt',
-  href: 'https://simplemkt.cn/zh/lab/christmas-tree-3d/',
-  ariaLabel: 'SimpleMkt Lab · 在线体验',
-  wordmarkSrc: './assets/brand/simplemkt-wordmark-reverse.png',
-};
-
-/**
  * Default Polaroid gallery cards.
  * Ships with 12 AI-generated winter/holiday sample photos (no personal portraits,
  * no third-party copyright risk) plus procedural art fallbacks (`art`) so cards

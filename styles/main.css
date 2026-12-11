@@ -1046,79 +1046,7 @@ body[data-theme='cyber'] .title-text {
   transform: scale(0.97);
 }
 
-/* Brand Crest (Centered above Entry Card & below Theme Switcher) */
-.entry-brand-crest {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 22px;
-  border-radius: 6px;
-  text-decoration: none;
-  opacity: 0.94;
-  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.entry-brand-crest:hover {
-  opacity: 1;
-  transform: translateY(-1px);
-}
-
-.entry-brand-crest .brand-wordmark {
-  display: block;
-  height: clamp(24px, 3.2vh, 32px);
-  width: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.55));
-}
-
-.brand-stage-crest {
-  pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 6px;
-  border-radius: 6px;
-  text-decoration: none;
-  opacity: 0.9;
-  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.brand-stage-crest:hover {
-  opacity: 1;
-  transform: translateY(-1px);
-}
-
-.brand-stage-crest:focus-visible,
-.entry-brand-crest:focus-visible {
-  outline: 2px solid var(--accent-2);
-  outline-offset: 4px;
-}
-
-.brand-stage-crest .brand-wordmark {
-  display: block;
-  height: clamp(19px, 2.5vh, 25px);
-  width: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.55));
-}
-
 @media (max-width: 720px) {
-  .entry-brand-crest {
-    margin-bottom: 16px;
-  }
-
-  .entry-brand-crest .brand-wordmark {
-    height: 22px;
-  }
-
-  .brand-stage-crest {
-    margin-top: 4px;
-  }
-
-  .brand-stage-crest .brand-wordmark {
-    height: 17px;
-  }
-
   .status-hud {
     top: 104px;
     left: 10px;
