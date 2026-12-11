@@ -551,6 +551,15 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
     const hasFocused = state.focusedCardIndex >= 0;
     const auraHex = themeAuraColors[state.theme] || 0xfde68a;
 
+    // Responsive 3D viewport adaptation (portrait mobile vs landscape desktop)
+    const aspect = window.innerWidth / Math.max(window.innerHeight, 1);
+    const mobileBlend = Math.max(0, Math.min(1, (1.1 - aspect) / 0.6)); // 0 on desktop, 1 on narrow mobile
+    const spreadX = 1.32 - mobileBlend * 0.84; // desktop: 1.32, mobile: ~0.48
+    const spreadZ = 0.92 - mobileBlend * 0.34; // desktop: 0.92, mobile: ~0.58
+    const spreadY = 1.0 + mobileBlend * 0.14;  // slightly taller vertical distribution on portrait screens
+    const floatBaseScale = 0.92 - mobileBlend * 0.26; // desktop: 0.92, mobile: ~0.66
+    const focusBaseScale = 1.94 - mobileBlend * 0.52; // desktop: 1.94, mobile: ~1.42
+
     // Smooth non-bouncy exponential damping factors
     const focusAlpha = 1 - Math.exp(-8.5 * dt);
     const flipAlpha = 1 - Math.exp(-9.5 * dt);
@@ -593,12 +602,12 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const treeZ = Math.sin(ang) * (p.treeR + p.hoverLerp * 0.36);
       const treeY = p.treeY + Math.sin(elapsed * 1.4 + p.swayPhase) * 0.06;
 
-      // 2. Wide 3D zero-gravity nebula position (syncs rotation direction with tree & particles)
+      // 2. Responsive 3D zero-gravity nebula position (syncs rotation direction with tree & particles)
       const fAng = p.floatAngle - state.treeRotY + elapsed * p.floatOrbitSpeed * cef;
-      const driftR = p.floatRadius + Math.sin(elapsed * 0.55 + p.swayPhase) * 0.75;
-      const floatX = Math.cos(fAng) * driftR * 1.32;
-      const floatZ = Math.sin(fAng) * driftR * 0.92 - 2.6;
-      const floatY = p.floatY + Math.sin(elapsed * 0.72 + p.swayPhase) * 0.65;
+      const driftR = p.floatRadius + Math.sin(elapsed * 0.55 + p.swayPhase) * 0.65;
+      const floatX = Math.cos(fAng) * driftR * spreadX;
+      const floatZ = Math.sin(fAng) * driftR * spreadZ - 2.4;
+      const floatY = p.floatY * spreadY + Math.sin(elapsed * 0.72 + p.swayPhase) * 0.55;
 
       // Smooth tangential swirl during scatter/gather transition (no spring overshoot)
       const transArc = Math.sin(cef * Math.PI);
@@ -626,11 +635,11 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         baseZ + (focusZ - baseZ) * fl
       );
 
-      // Scales (compact on tree to leave room for more photos; generous when floating/focused)
+      // Scales (compact on tree; responsive floating & closeup scale for mobile and desktop)
       const treeScale = 0.38 + p.hoverLerp * 0.1;
-      const floatScale = 0.92 + p.hoverLerp * 0.18;
+      const floatScale = floatBaseScale + p.hoverLerp * 0.16;
       const baseScale = treeScale + (floatScale - treeScale) * cef;
-      const focusScale = 1.94;
+      const focusScale = focusBaseScale;
       p.holder.scale.setScalar((baseScale + (focusScale - baseScale) * fl) * smoothRev);
 
       // Rotations with graceful zero-gravity sway
