@@ -4,7 +4,6 @@ import { createAudioEngine } from './audio.js';
 import { createStardustOverlay } from './stardust.js';
 import { createTreeScene, SPIRAL_TURNS, TREE_BASE_RADIUS, TREE_HEIGHT } from './scene.js';
 import { createPolaroidManager } from './polaroids.js';
-import { createGalleryEditor } from './gallery-editor.js';
 import { createGestureController } from './gestures.js';
 
 const THREE = window.THREE;
@@ -32,12 +31,10 @@ const snowflakeIcon = document.getElementById('snowflake-icon');
 const galleryPill = document.getElementById('gallery-pill');
 const galleryCounter = document.getElementById('gallery-counter');
 const btnFlipCard = document.getElementById('btn-flip-card');
-const btnQuickReplace = document.getElementById('btn-quick-replace');
 const btnMode = document.getElementById('btn-mode');
 const btnPrev = document.getElementById('btn-prev');
 const btnNext = document.getElementById('btn-next');
 const btnFirework = document.getElementById('btn-firework');
-const btnUpload = document.getElementById('btn-upload');
 const btnSfx = document.getElementById('btn-sfx');
 const btnMusic = document.getElementById('btn-music');
 const btnReset = document.getElementById('btn-reset');
@@ -46,15 +43,6 @@ const btnTrackNext = document.getElementById('btn-track-next');
 const btnUploadAudio = document.getElementById('btn-upload-audio');
 const audioInput = document.getElementById('audio-input');
 const musicTrackNameEl = document.getElementById('music-track-name');
-const photoInput = document.getElementById('photo-input');
-const singlePhotoInput = document.getElementById('single-photo-input');
-const dropOverlay = document.getElementById('drop-overlay');
-const albumDrawer = document.getElementById('album-drawer');
-const albumGrid = document.getElementById('album-grid');
-const albumStatus = document.getElementById('album-status');
-const albumClose = document.getElementById('album-close');
-const btnAlbumBatch = document.getElementById('btn-album-batch');
-const btnAlbumReset = document.getElementById('btn-album-reset');
 const guideModal = document.getElementById('guide-modal');
 const guideClose = document.getElementById('guide-close');
 const toastEl = document.getElementById('toast');
@@ -65,7 +53,7 @@ if (entryKicker) {
 if (entryDesc) {
   entryDesc.innerHTML =
     `雪夜松枝、温暖木屋与 ${DEFAULT_PHOTOS.length} 张冬日拍立得明信片已就绪<br />` +
-    '轻点下方，点亮四款 3D 魔法圣诞树（支持随时换上你的本地照片）';
+    '轻点下方，点亮四款 3D 魔法圣诞树';
 }
 
 let toastTimer = null;
@@ -143,22 +131,7 @@ themeBar.addEventListener('click', (e) => {
 
 applyTheme('classic', true);
 
-const galleryEditor = createGalleryEditor({
-  polaroidMgr,
-  audio,
-  showToast,
-  drawerEl: albumDrawer,
-  drawerGridEl: albumGrid,
-  drawerStatusEl: albumStatus,
-  drawerCloseBtn: albumClose,
-  btnBatchUpload: btnAlbumBatch,
-  btnResetAlbum: btnAlbumReset,
-  batchInput: photoInput,
-  singleInput: singlePhotoInput,
-  dropOverlayEl: dropOverlay,
-  btnQuickReplaceCurrent: btnQuickReplace,
-});
-galleryEditor.init();
+polaroidMgr.buildPolaroidCards(DEFAULT_PHOTOS);
 
 // Mode & Carousel Controls
 function setMode(newMode, reasonLabel, reasonSub) {
@@ -372,15 +345,6 @@ btnPrev.addEventListener('click', () => stepCarousel(-1));
 btnNext.addEventListener('click', () => stepCarousel(1));
 btnFirework.addEventListener('click', triggerCelebrationFireworks);
 
-btnUpload.addEventListener('click', () => {
-  const focusIdx =
-    state.mode === 'exploded' && polaroidMgr.polaroids.length
-      ? ((Math.round(state.carouselIndex) % polaroidMgr.polaroids.length) + polaroidMgr.polaroids.length) %
-        polaroidMgr.polaroids.length
-      : null;
-  galleryEditor.openDrawer(focusIdx);
-});
-
 btnReset.addEventListener('click', () => {
   state.targetRotX = 0.05;
   state.targetCameraZ = 24.5;
@@ -412,10 +376,9 @@ window.addEventListener('keydown', (e) => {
   const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
   if (e.key === 'Escape') {
     guideModal.classList.remove('open');
-    galleryEditor.closeDrawer();
     return;
   }
-  if (isTyping || galleryEditor.isDrawerOpen()) return;
+  if (isTyping) return;
   if (e.key === ' ') {
     e.preventDefault();
     setMode(state.mode === 'tree' ? 'exploded' : 'tree');

@@ -26,7 +26,7 @@
       <h2 class="entry-title">Merry Christmas</h2>
       <p class="entry-desc" id="entry-desc">
         雪夜松枝、温暖木屋与 12 张冬日拍立得明信片已就绪<br />
-        轻点下方，点亮四款 3D 魔法圣诞树（支持随时换上你的本地照片）
+        轻点下方，点亮四款 3D 魔法圣诞树
       </p>
       <button class="entry-btn" id="btn-enter-magic" type="button">🎄 开启圣诞魔法</button>
     </div>
@@ -83,7 +83,6 @@
   <div class="gallery-pill" id="gallery-pill">
     <span id="gallery-counter">1 / 12 · Alpine Cabin</span>
     <button class="gallery-flip-btn" id="btn-flip-card" type="button">✉️ 翻转明信片背面</button>
-    <button class="gallery-flip-btn" id="btn-quick-replace" type="button" title="快速替换当前居中这张照片">📷 换这张</button>
   </div>
 
   <!-- Bottom Interactive Dock -->
@@ -93,43 +92,10 @@
     <button class="dock-btn icon-only" id="btn-next" type="button" title="下一张照片">▶</button>
     <span class="dock-sep"></span>
     <button class="dock-btn" id="btn-firework" type="button">🎇 放烟花</button>
-    <button class="dock-btn" id="btn-upload" type="button">📷 换照片</button>
     <button class="dock-btn" id="btn-sfx" type="button">🔔 音效开</button>
     <button class="dock-btn" id="btn-music" type="button">🎵 音乐</button>
     <button class="dock-btn" id="btn-reset" type="button">🎄 复位</button>
     <button class="dock-btn icon-only" id="btn-guide" type="button" title="手势与交互指南">?</button>
-  </div>
-  <input id="photo-input" type="file" accept="image/*" multiple />
-  <input id="single-photo-input" type="file" accept="image/*" />
-
-  <!-- Global Drag & Drop Overlay -->
-  <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
-    <div class="drop-overlay-card">
-      <div class="drop-overlay-icon">📷</div>
-      <div class="drop-overlay-title">松开即可装入拍立得相册</div>
-      <div class="drop-overlay-sub">支持单张或批量拖入 · 照片仅保存在当前浏览器，不上传服务器</div>
-    </div>
-  </div>
-
-  <!-- Visual Photo Album Manager Drawer -->
-  <div class="modal-backdrop album-backdrop" id="album-drawer" role="dialog" aria-modal="true" aria-labelledby="album-modal-title">
-    <div class="album-card">
-      <div class="album-header">
-        <div>
-          <h2 class="album-title" id="album-modal-title">📷 我的拍立得相册</h2>
-          <p class="album-status" id="album-status">支持批量导入、单张换图、改寄语，或直接把照片拖进页面</p>
-        </div>
-        <button class="modal-close" id="album-close" type="button" aria-label="关闭相册面板">&times;</button>
-      </div>
-      <div class="album-toolbar">
-        <div class="album-toolbar-actions">
-          <button class="dock-btn primary" id="btn-album-batch" type="button">➕ 批量导入照片</button>
-          <button class="dock-btn" id="btn-album-reset" type="button">↺ 恢复默认示例照</button>
-        </div>
-        <span class="album-tip">小技巧：拖入图片到网页任意处或 Cmd/Ctrl+V 粘贴也能秒换</span>
-      </div>
-      <div class="album-grid" id="album-grid"></div>
-    </div>
   </div>
 
   <!-- Bottom Marquee -->
@@ -169,10 +135,10 @@
           </div>
         </li>
         <li class="guide-item">
-          <span class="guide-emoji">📷</span>
+          <span class="guide-emoji">🎧</span>
           <div class="guide-desc">
-            <strong>本地换图与选歌（纯前端运行）</strong>
-            <p>点击「换照片」或左上角「选歌」可即时加载本机图片与音频，全部文件仅在当前浏览器内存中读取，不会上传。</p>
+            <strong>本地选歌（纯前端运行）</strong>
+            <p>点击左上角「选歌」可即时加载本机音频，全部文件仅在当前浏览器内存中读取，不会上传。</p>
           </div>
         </li>
       </ul>
