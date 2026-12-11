@@ -885,6 +885,26 @@ export function createTreeScene(container) {
   }
 
   const activeFireworks = [];
+  const activeShockwaves = [];
+
+  function spawnShockwave() {
+    const cfg = THEMES[state.theme];
+    const ringGeo = new THREE.RingGeometry(0.6, 1.05, 64);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: cfg.ribbonA,
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(ringGeo, ringMat);
+    mesh.position.set(0, 0, 0);
+    mesh.rotation.x = Math.PI * 0.42;
+    fireworksGroup.add(mesh);
+    activeShockwaves.push({ mesh, geo: ringGeo, mat: ringMat, age: 0, life: 1.35 });
+  }
+
   function spawnFirework(x, y, z) {
     const cfg = THEMES[state.theme];
     const count = 92;
@@ -1161,6 +1181,24 @@ export function createTreeScene(container) {
       b.sprite.position.y = b.baseY + Math.sin(elapsed * b.speed + b.phase) * 0.9;
     }
 
+    // Shockwaves physics
+    for (let s = activeShockwaves.length - 1; s >= 0; s--) {
+      const sw = activeShockwaves[s];
+      sw.age += dt;
+      if (sw.age >= sw.life) {
+        fireworksGroup.remove(sw.mesh);
+        sw.geo.dispose();
+        sw.mat.dispose();
+        activeShockwaves.splice(s, 1);
+        continue;
+      }
+      const p = sw.age / sw.life;
+      const easeOut = 1 - Math.pow(1 - p, 3);
+      sw.mesh.scale.setScalar(1 + easeOut * 18.5);
+      sw.mesh.rotation.z += dt * 0.9;
+      sw.mat.opacity = (1 - p) * (1 - p) * 0.72;
+    }
+
     // Fireworks physics
     for (let f = activeFireworks.length - 1; f >= 0; f--) {
       const fw = activeFireworks[f];
@@ -1203,6 +1241,7 @@ export function createTreeScene(container) {
     photoGroup,
     applyThemeToScene,
     spawnFirework,
+    spawnShockwave,
     updateScene,
     resize,
     render,

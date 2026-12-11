@@ -138,6 +138,7 @@ function focusCard(idx) {
   state.flippedCardIndex = -1;
   galleryPill.classList.add('visible');
   polaroidMgr.updateGalleryCounter();
+  stardust.spawn(window.innerWidth * 0.5, window.innerHeight * 0.5, 22);
   audio.playSfx('flip');
 }
 
@@ -161,6 +162,8 @@ function setMode(newMode) {
       state.flippedCardIndex = -1;
       galleryPill.classList.remove('visible');
       audio.playSfx('explode');
+      treeScene.spawnShockwave();
+      stardust.spawn(window.innerWidth * 0.5, window.innerHeight * 0.5, 36);
     }
   } else {
     state.targetExplode = 0;

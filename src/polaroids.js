@@ -390,14 +390,16 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const treeAngle = t * Math.PI * 2 * SPIRAL_TURNS + 0.45;
       const tiltZ = (i % 2 === 0 ? 1 : -1) * (0.06 + (i % 3) * 0.025);
 
-      // 3D floating cloud coordinates (evenly distributed around a lush 3D nebula shell)
+      // Wide 3D floating nebula coordinates (3 depth layers across full viewport)
       const goldenAngle = 2.399963229728653;
       const frac = (i + 0.5) / Math.max(count, 1);
-      const floatAngle = i * goldenAngle;
-      const floatY = (0.5 - frac) * 9.2 + Math.sin(i * 1.9) * 0.65;
-      const layerR = 7.4 + ((i % 3) * 1.65) + Math.cos(i * 1.3) * 0.7;
-      const floatTiltX = ((i % 3) - 1) * 0.08;
-      const floatTiltZ = (i % 2 === 0 ? 1 : -1) * (0.05 + (i % 4) * 0.025);
+      const floatAngle = i * goldenAngle + (i % 2 === 0 ? 0.22 : -0.18);
+      const tier = i % 3;
+      const layerR = (tier === 0 ? 10.8 : tier === 1 ? 14.2 : 17.2) + Math.cos(i * 1.7) * 1.1;
+      const floatY = (0.5 - frac) * 12.6 + Math.sin(i * 2.1) * 1.25;
+      const floatTiltX = ((i % 3) - 1) * 0.14;
+      const floatTiltZ = (i % 2 === 0 ? 1 : -1) * (0.08 + (i % 4) * 0.035);
+      const floatOrbitSpeed = (i % 2 === 0 ? 1 : -1) * (0.028 + (i % 4) * 0.012);
 
       photoGroup.add(holder);
       polaroids.push({
@@ -418,6 +420,7 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         floatY,
         floatTiltX,
         floatTiltZ,
+        floatOrbitSpeed,
         swayPhase: Math.random() * Math.PI * 2,
         sheenMat,
         hoverLerp: 0,
@@ -425,7 +428,7 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         tiltX: 0,
         tiltY: 0,
         flipAngle: 0,
-        waveDelay: (i / Math.max(count, 1)) * 0.16,
+        waveDelay: (i / Math.max(count, 1)) * 0.14,
       });
     }
 
@@ -470,11 +473,19 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
     updateGalleryCounter();
   }
 
+  const themeAuraColors = {
+    classic: 0xfde68a,
+    aurora: 0x7dd3fc,
+    candy: 0xf9a8d4,
+    cyber: 0x22d3ee,
+  };
+
   function updatePolaroids(dt, elapsed, ef) {
     const rv = Math.max(0, Math.min(1, state.revealProgress));
     const isRevealing = rv < 0.999;
     const revealWave = rv * 1.14 - 0.08;
     const hasFocused = state.focusedCardIndex >= 0;
+    const auraHex = themeAuraColors[state.theme] || 0xfde68a;
 
     // Smooth non-bouncy exponential damping factors
     const focusAlpha = 1 - Math.exp(-8.5 * dt);
@@ -511,15 +522,26 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       const treeZ = Math.sin(ang) * (p.treeR + p.hoverLerp * 0.36);
       const treeY = p.treeY + Math.sin(elapsed * 1.4 + p.swayPhase) * 0.06;
 
-      // 2. 3D floating nebula position (suspends in mid-air like particles & ornaments)
-      const fAng = p.floatAngle + state.treeRotY;
-      const floatX = Math.cos(fAng) * p.floatRadius;
-      const floatZ = Math.sin(fAng) * p.floatRadius - 1.5;
-      const floatY = p.floatY + Math.sin(elapsed * 0.85 + p.swayPhase) * 0.38;
+      // 2. Wide 3D zero-gravity nebula position (broad elliptical shell with independent drift)
+      const fAng = p.floatAngle + state.treeRotY + elapsed * p.floatOrbitSpeed * cef;
+      const driftR = p.floatRadius + Math.sin(elapsed * 0.55 + p.swayPhase) * 0.75;
+      const floatX = Math.cos(fAng) * driftR * 1.32;
+      const floatZ = Math.sin(fAng) * driftR * 0.92 - 2.6;
+      const floatY = p.floatY + Math.sin(elapsed * 0.72 + p.swayPhase) * 0.65;
 
-      const baseX = treeX + (floatX - treeX) * cef;
-      const baseY = treeY + (floatY - treeY) * cef;
-      const baseZ = treeZ + (floatZ - treeZ) * cef;
+      // Smooth tangential swirl during scatter/gather transition (no spring overshoot)
+      const transArc = Math.sin(cef * Math.PI);
+      const swirlTwist = transArc * 0.55;
+      let baseX = treeX + (floatX - treeX) * cef;
+      let baseY = treeY + (floatY - treeY) * cef;
+      let baseZ = treeZ + (floatZ - treeZ) * cef;
+      if (swirlTwist > 0.001) {
+        const cSw = Math.cos(swirlTwist);
+        const sSw = Math.sin(swirlTwist);
+        const rx = baseX * cSw - baseZ * sSw;
+        baseZ = baseX * sSw + baseZ * cSw;
+        baseX = rx;
+      }
 
       // 3. Focused closeup position (centered comfortably in front of camera)
       const focusX = 0;
@@ -533,17 +555,18 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         baseZ + (focusZ - baseZ) * fl
       );
 
-      // Scales (smooth, no spring bounce)
+      // Scales (smooth, no spring bounce; depth-aware presence in wide space)
       const treeScale = 0.54 + p.hoverLerp * 0.1;
-      const floatScale = 0.82 + p.hoverLerp * 0.14;
+      const floatScale = 0.92 + p.hoverLerp * 0.18;
       const baseScale = treeScale + (floatScale - treeScale) * cef;
-      const focusScale = 1.92;
+      const focusScale = 1.94;
       p.holder.scale.setScalar((baseScale + (focusScale - baseScale) * fl) * smoothRev);
 
-      // Rotations
+      // Rotations with graceful zero-gravity sway
       const treeRotYCard = -ang + Math.PI / 2;
-      // Gently face toward the viewer while floating in 3D space
-      const floatRotYCard = Math.atan2(-floatX, state.cameraZ - floatZ) * 0.55;
+      const floatRotYCard =
+        Math.atan2(-floatX, Math.max(4, state.cameraZ - floatZ)) * 0.68 +
+        Math.sin(elapsed * 0.5 + p.swayPhase) * 0.14;
       let diffFloatY = ((floatRotYCard - treeRotYCard + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (diffFloatY < -Math.PI) diffFloatY += Math.PI * 2;
       const unfocusRotY = treeRotYCard + diffFloatY * cef;
@@ -556,25 +579,40 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
       p.tiltY += (targetTiltY - p.tiltY) * tiltAlpha;
       p.tiltX += (targetTiltX - p.tiltX) * tiltAlpha;
 
-      const baseRotX = p.floatTiltX * cef * (1 - fl);
-      const baseRotZ = (p.tiltZ * (1 - cef) + p.floatTiltZ * cef) * (1 - fl);
+      const floatSwayX = Math.sin(elapsed * 0.65 + p.swayPhase * 1.3) * 0.08;
+      const floatSwayZ = Math.cos(elapsed * 0.52 + p.swayPhase) * 0.07;
+      const baseRotX = (p.floatTiltX + floatSwayX) * cef * (1 - fl);
+      const baseRotZ = (p.tiltZ * (1 - cef) + (p.floatTiltZ + floatSwayZ) * cef) * (1 - fl);
 
       p.holder.rotation.y = unfocusRotY + diffFocusY * fl + p.flipAngle + p.tiltY;
       p.holder.rotation.x = baseRotX + p.tiltX;
       p.holder.rotation.z = baseRotZ;
 
-      // Subtle sheen & aura
-      const sheenOffset = isHovered ? state.hoverNormX * 0.42 : -0.6;
+      // Ambient shimmering sheen sweep across floating & focused cards
+      const shimmerCycle = (elapsed * 0.36 + i * 0.45) % 4.2;
+      const autoSheen = (cef > 0.65 || fl > 0.5) && shimmerCycle < 1.15;
+      const sheenOffset = isHovered
+        ? state.hoverNormX * 0.42
+        : autoSheen
+          ? (shimmerCycle / 1.15) * 1.4 - 0.7
+          : -0.8;
       p.sheenMat.map.offset.set(sheenOffset, sheenOffset * 0.5);
-      const sheenAlpha = isHovered ? 0.42 * p.hoverLerp : 0;
+      const sheenAlpha = isHovered
+        ? 0.48 * p.hoverLerp
+        : autoSheen
+          ? Math.sin((shimmerCycle / 1.15) * Math.PI) * (fl > 0.5 ? 0.32 : 0.24)
+          : 0;
       p.sheenMat.opacity = Math.max(0, sheenAlpha * (Math.cos(p.flipAngle) > 0 ? 1 : 0));
 
-      const auraTarget = Math.max(p.hoverLerp * 0.34, fl * 0.24);
+      // Theme-tinted breathing magic aura behind floating & focused polaroids
+      p.auraMat.color.setHex(auraHex);
+      const floatGlow = cef * (0.14 + 0.09 * Math.sin(elapsed * 1.8 + p.swayPhase)) * (hasFocused && !isFocused ? 0.2 : 1);
+      const auraTarget = Math.max(floatGlow, p.hoverLerp * 0.42, fl * 0.34);
       p.auraMat.opacity += (auraTarget - p.auraMat.opacity) * hoverAlpha;
       p.clipMesh.visible = cef < 0.55 && fl < 0.25;
 
       // Dim non-focused cards slightly when viewing a single photo closeup
-      const targetOpacity = hasFocused && !isFocused ? 0.28 : 1;
+      const targetOpacity = hasFocused && !isFocused ? 0.26 : 1;
       p.frontMat.transparent = targetOpacity < 0.99;
       p.frontMat.opacity += (targetOpacity - p.frontMat.opacity) * focusAlpha;
       p.backMat.transparent = targetOpacity < 0.99;
