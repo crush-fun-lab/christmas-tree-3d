@@ -174,7 +174,8 @@ export function createTreeScene(container) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  treeGroup.add(new THREE.Points(treeGeo, treeMat));
+  const treePoints = new THREE.Points(treeGeo, treeMat);
+  treeGroup.add(treePoints);
 
   function recolorTreeParticles(themeKey) {
     const pal = THEMES[themeKey].particlePalette;
@@ -241,7 +242,8 @@ export function createTreeScene(container) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  treeGroup.add(new THREE.Points(ribbonGeo, ribbonMat));
+  const ribbonPoints = new THREE.Points(ribbonGeo, ribbonMat);
+  treeGroup.add(ribbonPoints);
 
   const ribbonCurvePts = [];
   for (let i = 0; i <= 140; i++) {
@@ -317,7 +319,8 @@ export function createTreeScene(container) {
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  treeGroup.add(new THREE.Points(fairyGeo, fairyMat));
+  const fairyPoints = new THREE.Points(fairyGeo, fairyMat);
+  treeGroup.add(fairyPoints);
 
   // Orbiting fireflies
   const fireflies = [];
@@ -965,97 +968,117 @@ export function createTreeScene(container) {
     }
 
     // Tree particles morph + warm twinkle + bottom-up spiral reveal
-    const posArr = treeGeo.attributes.position.array;
-    const colArr = treeGeo.attributes.color.array;
-    const swirlAngle = ef * (1 - ef) * 2.4;
-    const cosS = Math.cos(swirlAngle);
-    const sinS = Math.sin(swirlAngle);
+    const hasStartedReveal = rv > 0.001;
+    treePoints.visible = hasStartedReveal;
+    ribbonPoints.visible = hasStartedReveal;
+    fairyPoints.visible = hasStartedReveal;
 
-    for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
-      const i3 = i * 3;
-      let localRev = 1;
-      if (isRevealing) {
-        localRev = Math.max(0, Math.min(1, (revealWave - treeNormH[i]) / 0.15));
-        if (localRev <= 0.001) {
-          colArr[i3] = 0;
-          colArr[i3 + 1] = 0;
-          colArr[i3 + 2] = 0;
+    if (hasStartedReveal) {
+      const posArr = treeGeo.attributes.position.array;
+      const colArr = treeGeo.attributes.color.array;
+      const swirlAngle = ef * (1 - ef) * 2.4;
+      const cosS = Math.cos(swirlAngle);
+      const sinS = Math.sin(swirlAngle);
+
+      for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
+        const i3 = i * 3;
+        let localRev = 1;
+        if (isRevealing) {
+          localRev = Math.max(0, Math.min(1, (revealWave - treeNormH[i]) / 0.15));
+          if (localRev <= 0.02) {
+            posArr[i3] = 0;
+            posArr[i3 + 1] = 1e6;
+            posArr[i3 + 2] = 0;
+            continue;
+          }
+        }
+
+        let x = treeBasePos[i3] + (treeExplodePos[i3] - treeBasePos[i3]) * ef;
+        let y = treeBasePos[i3 + 1] + (treeExplodePos[i3 + 1] - treeBasePos[i3 + 1]) * ef;
+        let z = treeBasePos[i3 + 2] + (treeExplodePos[i3 + 2] - treeBasePos[i3 + 2]) * ef;
+
+        if (localRev < 0.999) {
+          const inv = 1 - localRev;
+          const easeInv = inv * inv;
+          const twist = easeInv * 1.45;
+          const cT = Math.cos(twist);
+          const sT = Math.sin(twist);
+          const expand = 1 + easeInv * 0.42;
+          const rx = (x * cT - z * sT) * expand;
+          const rz = (x * sT + z * cT) * expand;
+          x = rx;
+          z = rz;
+          y -= easeInv * 1.1;
+        }
+
+        if (swirlAngle > 0.001) {
+          const rx = x * cosS - z * sinS;
+          z = x * sinS + z * cosS;
+          x = rx;
+        }
+        posArr[i3] = x;
+        posArr[i3 + 1] = y;
+        posArr[i3 + 2] = z;
+
+        const twinkle = 0.72 + 0.36 * Math.sin(elapsed * 3.1 + treePhases[i]);
+        const flashBoost = localRev < 0.999 ? Math.pow(localRev, 0.45) * (1 + (1 - localRev) * 1.6) : 1;
+        colArr[i3] = Math.min(1, treeBaseColors[i3] * twinkle * flashBoost);
+        colArr[i3 + 1] = Math.min(1, treeBaseColors[i3 + 1] * twinkle * flashBoost);
+        colArr[i3 + 2] = Math.min(1, treeBaseColors[i3 + 2] * twinkle * flashBoost);
+      }
+      treeGeo.attributes.position.needsUpdate = true;
+      treeGeo.attributes.color.needsUpdate = true;
+
+      // Spiral ribbon morph + reveal
+      const ribArr = ribbonGeo.attributes.position.array;
+      const ribColArr = ribbonGeo.attributes.color.array;
+      for (let i = 0; i < RIBBON_POINTS; i++) {
+        const i3 = i * 3;
+        const localRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - ribbonNormH[i]) / 0.14)) : 1;
+        if (localRev <= 0.02) {
+          ribArr[i3] = 0;
+          ribArr[i3 + 1] = 1e6;
+          ribArr[i3 + 2] = 0;
           continue;
         }
+        ribArr[i3] = ribbonBasePos[i3] + (ribbonExplodePos[i3] - ribbonBasePos[i3]) * ef;
+        ribArr[i3 + 1] = ribbonBasePos[i3 + 1] + (ribbonExplodePos[i3 + 1] - ribbonBasePos[i3 + 1]) * ef;
+        ribArr[i3 + 2] = ribbonBasePos[i3 + 2] + (ribbonExplodePos[i3 + 2] - ribbonBasePos[i3 + 2]) * ef;
+        const rb = localRev < 0.999 ? Math.pow(localRev, 0.45) * (1 + (1 - localRev) * 1.4) : 1;
+        ribColArr[i3] = Math.min(1, ribbonBaseColors[i3] * rb);
+        ribColArr[i3 + 1] = Math.min(1, ribbonBaseColors[i3 + 1] * rb);
+        ribColArr[i3 + 2] = Math.min(1, ribbonBaseColors[i3 + 2] * rb);
       }
+      ribbonGeo.attributes.position.needsUpdate = true;
+      ribbonGeo.attributes.color.needsUpdate = true;
 
-      let x = treeBasePos[i3] + (treeExplodePos[i3] - treeBasePos[i3]) * ef;
-      let y = treeBasePos[i3 + 1] + (treeExplodePos[i3 + 1] - treeBasePos[i3 + 1]) * ef;
-      let z = treeBasePos[i3 + 2] + (treeExplodePos[i3 + 2] - treeBasePos[i3 + 2]) * ef;
-
-      if (localRev < 0.999) {
-        const inv = 1 - localRev;
-        const easeInv = inv * inv;
-        const twist = easeInv * 1.45;
-        const cT = Math.cos(twist);
-        const sT = Math.sin(twist);
-        const expand = 1 + easeInv * 0.42;
-        const rx = (x * cT - z * sT) * expand;
-        const rz = (x * sT + z * cT) * expand;
-        x = rx;
-        z = rz;
-        y -= easeInv * 1.1;
+      // Counter-spiraling chasing fairy lights + reveal
+      const fPos = fairyGeo.attributes.position.array;
+      const fCol = fairyGeo.attributes.color.array;
+      for (let i = 0; i < FAIRY_COUNT; i++) {
+        const i3 = i * 3;
+        const localRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - fairyNormH[i]) / 0.14)) : 1;
+        if (localRev <= 0.02) {
+          fPos[i3] = 0;
+          fPos[i3 + 1] = 1e6;
+          fPos[i3 + 2] = 0;
+          continue;
+        }
+        fPos[i3] = fairyBasePos[i3] + (fairyExplodePos[i3] - fairyBasePos[i3]) * ef;
+        fPos[i3 + 1] = fairyBasePos[i3 + 1] + (fairyExplodePos[i3 + 1] - fairyBasePos[i3 + 1]) * ef;
+        fPos[i3 + 2] = fairyBasePos[i3 + 2] + (fairyExplodePos[i3 + 2] - fairyBasePos[i3 + 2]) * ef;
+        const chase =
+          (0.45 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(i * 0.28 - elapsed * 5.2), 2)) * Math.pow(localRev, 0.45);
+        fCol[i3] = Math.min(1, fairyBaseCols[i3] * chase);
+        fCol[i3 + 1] = Math.min(1, fairyBaseCols[i3 + 1] * chase);
+        fCol[i3 + 2] = Math.min(1, fairyBaseCols[i3 + 2] * chase);
       }
-
-      if (swirlAngle > 0.001) {
-        const rx = x * cosS - z * sinS;
-        z = x * sinS + z * cosS;
-        x = rx;
-      }
-      posArr[i3] = x;
-      posArr[i3 + 1] = y;
-      posArr[i3 + 2] = z;
-
-      const twinkle = 0.72 + 0.36 * Math.sin(elapsed * 3.1 + treePhases[i]);
-      const flashBoost = localRev < 0.999 ? localRev * (1 + (1 - localRev) * 1.8) : 1;
-      colArr[i3] = Math.min(1, treeBaseColors[i3] * twinkle * flashBoost);
-      colArr[i3 + 1] = Math.min(1, treeBaseColors[i3 + 1] * twinkle * flashBoost);
-      colArr[i3 + 2] = Math.min(1, treeBaseColors[i3 + 2] * twinkle * flashBoost);
+      fairyGeo.attributes.position.needsUpdate = true;
+      fairyGeo.attributes.color.needsUpdate = true;
     }
-    treeGeo.attributes.position.needsUpdate = true;
-    treeGeo.attributes.color.needsUpdate = true;
-
-    // Spiral ribbon morph + reveal
-    const ribArr = ribbonGeo.attributes.position.array;
-    const ribColArr = ribbonGeo.attributes.color.array;
-    for (let i = 0; i < RIBBON_POINTS; i++) {
-      const i3 = i * 3;
-      const localRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - ribbonNormH[i]) / 0.14)) : 1;
-      ribArr[i3] = ribbonBasePos[i3] + (ribbonExplodePos[i3] - ribbonBasePos[i3]) * ef;
-      ribArr[i3 + 1] = ribbonBasePos[i3 + 1] + (ribbonExplodePos[i3 + 1] - ribbonBasePos[i3 + 1]) * ef;
-      ribArr[i3 + 2] = ribbonBasePos[i3 + 2] + (ribbonExplodePos[i3 + 2] - ribbonBasePos[i3 + 2]) * ef;
-      const rb = localRev < 0.999 ? localRev * (1 + (1 - localRev) * 1.5) : 1;
-      ribColArr[i3] = Math.min(1, ribbonBaseColors[i3] * rb);
-      ribColArr[i3 + 1] = Math.min(1, ribbonBaseColors[i3 + 1] * rb);
-      ribColArr[i3 + 2] = Math.min(1, ribbonBaseColors[i3 + 2] * rb);
-    }
-    ribbonGeo.attributes.position.needsUpdate = true;
-    ribbonGeo.attributes.color.needsUpdate = true;
     const tubeRev = smoothstep(0.35, 0.95, rv);
     ribbonTubeMat.opacity = Math.max(0, (1 - ef * 1.6) * 0.9 * tubeRev);
     ribbonTubeMesh.visible = ef < 0.65 && tubeRev > 0.01;
-
-    // Counter-spiraling chasing fairy lights + reveal
-    const fPos = fairyGeo.attributes.position.array;
-    const fCol = fairyGeo.attributes.color.array;
-    for (let i = 0; i < FAIRY_COUNT; i++) {
-      const i3 = i * 3;
-      const localRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - fairyNormH[i]) / 0.14)) : 1;
-      fPos[i3] = fairyBasePos[i3] + (fairyExplodePos[i3] - fairyBasePos[i3]) * ef;
-      fPos[i3 + 1] = fairyBasePos[i3 + 1] + (fairyExplodePos[i3 + 1] - fairyBasePos[i3 + 1]) * ef;
-      fPos[i3 + 2] = fairyBasePos[i3 + 2] + (fairyExplodePos[i3 + 2] - fairyBasePos[i3 + 2]) * ef;
-      const chase = (0.45 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(i * 0.28 - elapsed * 5.2), 2)) * localRev;
-      fCol[i3] = Math.min(1, fairyBaseCols[i3] * chase);
-      fCol[i3 + 1] = Math.min(1, fairyBaseCols[i3 + 1] * chase);
-      fCol[i3 + 2] = Math.min(1, fairyBaseCols[i3 + 2] * chase);
-    }
-    fairyGeo.attributes.position.needsUpdate = true;
-    fairyGeo.attributes.color.needsUpdate = true;
 
     // Orbiting fireflies
     const ffRev = smoothstep(0.15, 0.88, rv);
