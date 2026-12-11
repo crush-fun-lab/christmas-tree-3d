@@ -1,6 +1,9 @@
 export const state = {
   theme: 'classic',
   mode: 'tree',
+  revealStarted: false,
+  revealProgress: 0,
+  revealFireworkDone: false,
   explodeFactor: 0,
   explodeVel: 0,
   targetExplode: 0,

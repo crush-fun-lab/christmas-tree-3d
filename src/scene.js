@@ -132,10 +132,12 @@ export function createTreeScene(container) {
   const treeBaseColors = new Float32Array(TREE_PARTICLE_COUNT * 3);
   const treePhases = new Float32Array(TREE_PARTICLE_COUNT);
   const treeColorSeed = new Float32Array(TREE_PARTICLE_COUNT);
+  const treeNormH = new Float32Array(TREE_PARTICLE_COUNT);
 
   for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
     const t = Math.pow(Math.random(), 0.78);
     const y = (0.5 - t) * TREE_HEIGHT;
+    treeNormH[i] = Math.max(0, Math.min(1, (y + TREE_HEIGHT * 0.5) / TREE_HEIGHT));
     const tierWave = 1 + 0.12 * Math.sin(t * Math.PI * 11);
     const maxR = t * TREE_BASE_RADIUS * tierWave;
     const r = maxR * (0.42 + 0.58 * Math.pow(Math.random(), 0.35));
@@ -205,10 +207,13 @@ export function createTreeScene(container) {
   const ribbonBasePos = new Float32Array(RIBBON_POINTS * 3);
   const ribbonExplodePos = new Float32Array(RIBBON_POINTS * 3);
   const ribbonColors = new Float32Array(RIBBON_POINTS * 3);
+  const ribbonBaseColors = new Float32Array(RIBBON_POINTS * 3);
+  const ribbonNormH = new Float32Array(RIBBON_POINTS);
 
   for (let i = 0; i < RIBBON_POINTS; i++) {
     const t = i / (RIBBON_POINTS - 1);
     const y = (0.48 - t * 0.96) * TREE_HEIGHT;
+    ribbonNormH[i] = Math.max(0, Math.min(1, 1 - t));
     const r = (t * TREE_BASE_RADIUS + 0.35) * (1 + 0.04 * Math.sin(t * 20));
     const angle = t * Math.PI * 2 * SPIRAL_TURNS;
     ribbonBasePos[i * 3] = Math.cos(angle) * r;
@@ -267,6 +272,7 @@ export function createTreeScene(container) {
   const fairyExplodePos = new Float32Array(FAIRY_COUNT * 3);
   const fairyCols = new Float32Array(FAIRY_COUNT * 3);
   const fairyBaseCols = new Float32Array(FAIRY_COUNT * 3);
+  const fairyNormH = new Float32Array(FAIRY_COUNT);
   const fairyPalette = [
     new THREE.Color(0xfff5c0),
     new THREE.Color(0xff4d6d),
@@ -277,6 +283,7 @@ export function createTreeScene(container) {
   for (let i = 0; i < FAIRY_COUNT; i++) {
     const t = i / (FAIRY_COUNT - 1);
     const y = (0.46 - t * 0.92) * TREE_HEIGHT;
+    fairyNormH[i] = Math.max(0, Math.min(1, 1 - t));
     const r = t * TREE_BASE_RADIUS + 0.42;
     const a = -t * Math.PI * 2 * 3.8 + Math.PI;
     fairyBasePos[i * 3] = Math.cos(a) * r;
@@ -337,6 +344,19 @@ export function createTreeScene(container) {
     });
   }
 
+  // Spiral reveal comet (leading magic spark that climbs from base to topper)
+  const revealCometMat = new THREE.SpriteMaterial({
+    map: createGlowTexture('rgba(255,255,255,1)', 'rgba(255,232,140,0.9)', 'rgba(255,180,60,0.0)'),
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const revealComet = new THREE.Sprite(revealCometMat);
+  revealComet.scale.set(2.4, 2.4, 1);
+  revealComet.visible = false;
+  treeGroup.add(revealComet);
+
   function recolorRibbon(themeKey) {
     const cfg = THEMES[themeKey];
     const colA = new THREE.Color(cfg.ribbonA);
@@ -344,6 +364,9 @@ export function createTreeScene(container) {
     for (let i = 0; i < RIBBON_POINTS; i++) {
       const mix = 0.5 + 0.5 * Math.sin((i / RIBBON_POINTS) * Math.PI * 18);
       const c = colA.clone().lerp(colB, mix);
+      ribbonBaseColors[i * 3] = c.r;
+      ribbonBaseColors[i * 3 + 1] = c.g;
+      ribbonBaseColors[i * 3 + 2] = c.b;
       ribbonColors[i * 3] = c.r;
       ribbonColors[i * 3 + 1] = c.g;
       ribbonColors[i * 3 + 2] = c.b;
@@ -352,6 +375,7 @@ export function createTreeScene(container) {
     ribbonTubeMat.color.setHex(cfg.ribbonA);
     ribbonTubeMat.emissive.setHex(cfg.ribbonB);
     fireflies.forEach((ff) => ff.mat.color.setHex(cfg.ribbonA));
+    revealCometMat.color.setHex(cfg.ribbonA);
   }
 
   // =========================================================
@@ -789,7 +813,8 @@ export function createTreeScene(container) {
       );
 
       decorGroup.add(obj);
-      ornaments.push({ obj, basePos, explodePos, phase: Math.random() * Math.PI * 2, baseScale, selfSpin });
+      const normH = Math.max(0, Math.min(1, (y + TREE_HEIGHT * 0.5) / TREE_HEIGHT));
+      ornaments.push({ obj, basePos, explodePos, phase: Math.random() * Math.PI * 2, baseScale, selfSpin, normH });
     }
   }
 
@@ -889,11 +914,28 @@ export function createTreeScene(container) {
     buildDecorationsForTheme(themeKey);
   }
 
+  function smoothstep(edge0, edge1, x) {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  }
+
+  function easeOutBack(x) {
+    const t = Math.max(0, Math.min(1, x));
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
   function updateScene(dt, elapsed, ef) {
+    const rv = Math.max(0, Math.min(1, state.revealProgress));
+    const isRevealing = rv < 0.999;
+    const revealWave = rv * 1.14 - 0.04;
+
     camera.position.z += (state.targetCameraZ - camera.position.z) * 0.09;
 
     if (!state.isDragging) {
-      state.targetRotY += state.autoSpinSpeed * (1 - ef * 0.65) + state.pokeVelocity;
+      const revealSpinBoost = rv > 0 && isRevealing ? Math.pow(1 - rv, 1.3) * 0.075 : 0;
+      state.targetRotY += state.autoSpinSpeed * (1 - ef * 0.65) + revealSpinBoost + state.pokeVelocity;
       state.pokeVelocity *= 0.93;
     }
     state.treeRotY += (state.targetRotY - state.treeRotY) * 0.1;
@@ -901,10 +943,28 @@ export function createTreeScene(container) {
     treeGroup.rotation.y = state.treeRotY;
     treeGroup.rotation.x = state.treeRotX * (1 - ef);
 
-    pedestalGroup.scale.setScalar(Math.max(0.001, 1 - ef * 0.92));
+    const pedRev = easeOutBack(smoothstep(0.0, 0.24, rv));
+    pedestalGroup.visible = rv > 0.005;
+    pedestalGroup.scale.setScalar(Math.max(0.001, (1 - ef * 0.92) * pedRev));
     pedestalGroup.position.y = -ef * 3.0;
 
-    // Tree particles morph + warm twinkle
+    // Leading spiral comet during reveal
+    if (rv > 0.01 && rv < 0.93) {
+      const ch = Math.max(0, Math.min(1, (rv - 0.01) / 0.89));
+      const cy = (ch - 0.5) * TREE_HEIGHT;
+      const cr = (1 - ch) * TREE_BASE_RADIUS + 0.55;
+      const ca = ch * Math.PI * 2 * (SPIRAL_TURNS + 0.8);
+      revealComet.visible = true;
+      revealComet.position.set(Math.cos(ca) * cr, cy, Math.sin(ca) * cr);
+      const pulse = 1.9 + 0.55 * Math.sin(elapsed * 18);
+      revealComet.scale.set(pulse, pulse, 1);
+      revealCometMat.opacity = Math.min(1, ch * 6) * Math.min(1, (0.93 - rv) * 14);
+    } else {
+      revealComet.visible = false;
+      revealCometMat.opacity = 0;
+    }
+
+    // Tree particles morph + warm twinkle + bottom-up spiral reveal
     const posArr = treeGeo.attributes.position.array;
     const colArr = treeGeo.attributes.color.array;
     const swirlAngle = ef * (1 - ef) * 2.4;
@@ -913,9 +973,35 @@ export function createTreeScene(container) {
 
     for (let i = 0; i < TREE_PARTICLE_COUNT; i++) {
       const i3 = i * 3;
+      let localRev = 1;
+      if (isRevealing) {
+        localRev = Math.max(0, Math.min(1, (revealWave - treeNormH[i]) / 0.15));
+        if (localRev <= 0.001) {
+          colArr[i3] = 0;
+          colArr[i3 + 1] = 0;
+          colArr[i3 + 2] = 0;
+          continue;
+        }
+      }
+
       let x = treeBasePos[i3] + (treeExplodePos[i3] - treeBasePos[i3]) * ef;
       let y = treeBasePos[i3 + 1] + (treeExplodePos[i3 + 1] - treeBasePos[i3 + 1]) * ef;
       let z = treeBasePos[i3 + 2] + (treeExplodePos[i3 + 2] - treeBasePos[i3 + 2]) * ef;
+
+      if (localRev < 0.999) {
+        const inv = 1 - localRev;
+        const easeInv = inv * inv;
+        const twist = easeInv * 1.45;
+        const cT = Math.cos(twist);
+        const sT = Math.sin(twist);
+        const expand = 1 + easeInv * 0.42;
+        const rx = (x * cT - z * sT) * expand;
+        const rz = (x * sT + z * cT) * expand;
+        x = rx;
+        z = rz;
+        y -= easeInv * 1.1;
+      }
+
       if (swirlAngle > 0.001) {
         const rx = x * cosS - z * sinS;
         z = x * sinS + z * cosS;
@@ -924,35 +1010,46 @@ export function createTreeScene(container) {
       posArr[i3] = x;
       posArr[i3 + 1] = y;
       posArr[i3 + 2] = z;
+
       const twinkle = 0.72 + 0.36 * Math.sin(elapsed * 3.1 + treePhases[i]);
-      colArr[i3] = Math.min(1, treeBaseColors[i3] * twinkle);
-      colArr[i3 + 1] = Math.min(1, treeBaseColors[i3 + 1] * twinkle);
-      colArr[i3 + 2] = Math.min(1, treeBaseColors[i3 + 2] * twinkle);
+      const flashBoost = localRev < 0.999 ? localRev * (1 + (1 - localRev) * 1.8) : 1;
+      colArr[i3] = Math.min(1, treeBaseColors[i3] * twinkle * flashBoost);
+      colArr[i3 + 1] = Math.min(1, treeBaseColors[i3 + 1] * twinkle * flashBoost);
+      colArr[i3 + 2] = Math.min(1, treeBaseColors[i3 + 2] * twinkle * flashBoost);
     }
     treeGeo.attributes.position.needsUpdate = true;
     treeGeo.attributes.color.needsUpdate = true;
 
-    // Spiral ribbon morph
+    // Spiral ribbon morph + reveal
     const ribArr = ribbonGeo.attributes.position.array;
+    const ribColArr = ribbonGeo.attributes.color.array;
     for (let i = 0; i < RIBBON_POINTS; i++) {
       const i3 = i * 3;
+      const localRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - ribbonNormH[i]) / 0.14)) : 1;
       ribArr[i3] = ribbonBasePos[i3] + (ribbonExplodePos[i3] - ribbonBasePos[i3]) * ef;
       ribArr[i3 + 1] = ribbonBasePos[i3 + 1] + (ribbonExplodePos[i3 + 1] - ribbonBasePos[i3 + 1]) * ef;
       ribArr[i3 + 2] = ribbonBasePos[i3 + 2] + (ribbonExplodePos[i3 + 2] - ribbonBasePos[i3 + 2]) * ef;
+      const rb = localRev < 0.999 ? localRev * (1 + (1 - localRev) * 1.5) : 1;
+      ribColArr[i3] = Math.min(1, ribbonBaseColors[i3] * rb);
+      ribColArr[i3 + 1] = Math.min(1, ribbonBaseColors[i3 + 1] * rb);
+      ribColArr[i3 + 2] = Math.min(1, ribbonBaseColors[i3 + 2] * rb);
     }
     ribbonGeo.attributes.position.needsUpdate = true;
-    ribbonTubeMat.opacity = Math.max(0, (1 - ef * 1.6) * 0.9);
-    ribbonTubeMesh.visible = ef < 0.65;
+    ribbonGeo.attributes.color.needsUpdate = true;
+    const tubeRev = smoothstep(0.35, 0.95, rv);
+    ribbonTubeMat.opacity = Math.max(0, (1 - ef * 1.6) * 0.9 * tubeRev);
+    ribbonTubeMesh.visible = ef < 0.65 && tubeRev > 0.01;
 
-    // Counter-spiraling chasing fairy lights
+    // Counter-spiraling chasing fairy lights + reveal
     const fPos = fairyGeo.attributes.position.array;
     const fCol = fairyGeo.attributes.color.array;
     for (let i = 0; i < FAIRY_COUNT; i++) {
       const i3 = i * 3;
+      const localRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - fairyNormH[i]) / 0.14)) : 1;
       fPos[i3] = fairyBasePos[i3] + (fairyExplodePos[i3] - fairyBasePos[i3]) * ef;
       fPos[i3 + 1] = fairyBasePos[i3 + 1] + (fairyExplodePos[i3 + 1] - fairyBasePos[i3 + 1]) * ef;
       fPos[i3 + 2] = fairyBasePos[i3 + 2] + (fairyExplodePos[i3 + 2] - fairyBasePos[i3 + 2]) * ef;
-      const chase = 0.45 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(i * 0.28 - elapsed * 5.2), 2);
+      const chase = (0.45 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(i * 0.28 - elapsed * 5.2), 2)) * localRev;
       fCol[i3] = Math.min(1, fairyBaseCols[i3] * chase);
       fCol[i3 + 1] = Math.min(1, fairyBaseCols[i3 + 1] * chase);
       fCol[i3 + 2] = Math.min(1, fairyBaseCols[i3 + 2] * chase);
@@ -961,31 +1058,44 @@ export function createTreeScene(container) {
     fairyGeo.attributes.color.needsUpdate = true;
 
     // Orbiting fireflies
+    const ffRev = smoothstep(0.15, 0.88, rv);
     for (let i = 0; i < fireflies.length; i++) {
       const ff = fireflies[i];
       const fa = elapsed * ff.speed + ff.phase;
       const fr = ff.r + ef * 6.5;
       ff.sprite.position.set(Math.cos(fa) * fr, ff.yBase + Math.sin(elapsed * 1.3 + ff.phase) * 0.85, Math.sin(fa) * fr);
-      ff.mat.opacity = 0.45 + 0.45 * Math.sin(elapsed * 3.5 + ff.phase);
+      ff.mat.opacity = (0.45 + 0.45 * Math.sin(elapsed * 3.5 + ff.phase)) * ffRev;
     }
 
     // Ornaments
     for (let i = 0; i < ornaments.length; i++) {
       const item = ornaments[i];
+      const oRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - 0.03 - item.normH) / 0.15)) : 1;
+      if (oRev <= 0.001) {
+        item.obj.visible = false;
+        continue;
+      }
+      item.obj.visible = true;
       item.obj.position.lerpVectors(item.basePos, item.explodePos, ef);
       if (ef > 0.02) item.obj.position.y += Math.sin(elapsed * 1.4 + item.phase) * 0.25 * ef;
       if (item.selfSpin > 0) item.obj.rotation.y += dt * item.selfSpin;
-      item.obj.scale.setScalar(item.baseScale * (1 + ef * 0.42));
+      const popScale = oRev < 0.999 ? easeOutBack(oRev) : 1;
+      item.obj.scale.setScalar(item.baseScale * (1 + ef * 0.42) * popScale);
     }
 
     // Topper
     if (currentTopper) {
-      currentTopper.group.rotation.y = elapsed * 0.9;
-      if (currentTopper.spinSub) currentTopper.spinSub.rotation.z = elapsed * 1.4;
-      if (currentTopper.spinSub2) currentTopper.spinSub2.rotation.x = -elapsed * 1.7;
-      const tScale = Math.max(0.01, (1 - ef * 0.85) * (1 + 0.07 * Math.sin(elapsed * 3.2)));
-      currentTopper.group.scale.setScalar(tScale);
-      currentTopper.group.position.y = TREE_HEIGHT * 0.5 + 0.72 + ef * 4.5;
+      const topRev = isRevealing ? Math.max(0, Math.min(1, (rv - 0.82) / 0.18)) : 1;
+      currentTopper.group.visible = topRev > 0.001;
+      if (topRev > 0.001) {
+        currentTopper.group.rotation.y = elapsed * 0.9;
+        if (currentTopper.spinSub) currentTopper.spinSub.rotation.z = elapsed * 1.4;
+        if (currentTopper.spinSub2) currentTopper.spinSub2.rotation.x = -elapsed * 1.7;
+        const popTop = topRev < 0.999 ? easeOutBack(topRev) : 1;
+        const tScale = Math.max(0.01, (1 - ef * 0.85) * (1 + 0.07 * Math.sin(elapsed * 3.2)) * popTop);
+        currentTopper.group.scale.setScalar(tScale);
+        currentTopper.group.position.y = TREE_HEIGHT * 0.5 + 0.72 + ef * 4.5;
+      }
     }
 
     // Snowflakes

@@ -460,9 +460,24 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
     state.carouselVel = (state.carouselVel + cForce * dt) * Math.pow(0.04, dt);
     state.currentCarousel += state.carouselVel * dt;
 
+    const rv = Math.max(0, Math.min(1, state.revealProgress));
+    const isRevealing = rv < 0.999;
+    const revealWave = rv * 1.14 - 0.08;
+
     const n = polaroids.length;
     for (let i = 0; i < n; i++) {
       const p = polaroids[i];
+      const normH = Math.max(0, Math.min(1, (p.treeY + TREE_HEIGHT * 0.5) / TREE_HEIGHT));
+      const cardRev = isRevealing ? Math.max(0, Math.min(1, (revealWave - normH) / 0.18)) : 1;
+      if (cardRev <= 0.001) {
+        p.holder.visible = false;
+        continue;
+      }
+      p.holder.visible = true;
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      const cardPop = cardRev < 0.999 ? 1 + c3 * Math.pow(cardRev - 1, 3) + c1 * Math.pow(cardRev - 1, 2) : 1;
+
       const isHovered = state.hoverCardIndex === i;
       p.hoverLerp += ((isHovered ? 1 : 0) - p.hoverLerp) * 0.14;
 
@@ -499,8 +514,8 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         treeZ + (galZ - treeZ) * cef + arcBoost * 0.6
       );
 
-      const treeScale = 0.54 + p.hoverLerp * 0.14;
-      const galScale = 1.02 + centerFocus * 0.86 + p.hoverLerp * 0.09 + p.focusPop;
+      const treeScale = (0.54 + p.hoverLerp * 0.14) * cardPop;
+      const galScale = (1.02 + centerFocus * 0.86 + p.hoverLerp * 0.09 + p.focusPop) * cardPop;
       p.holder.scale.setScalar(treeScale + (galScale - treeScale) * cef);
 
       const treeRotYCard = -ang + Math.PI / 2;

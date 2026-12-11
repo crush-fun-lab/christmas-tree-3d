@@ -355,10 +355,13 @@ btnReset.addEventListener('click', () => {
 if (btnEnterMagic && entryScreen) {
   btnEnterMagic.addEventListener('click', () => {
     entryScreen.classList.add('hidden');
+    state.revealStarted = true;
+    state.revealProgress = 0;
+    state.revealFireworkDone = false;
     audio.ensureAudio();
     audio.startMusicPlayback();
-    audio.playSfx('explode');
-    triggerCelebrationFireworks();
+    audio.playSfx('theme');
+    updateStatus('状态: ✨ 圣诞魔法点亮中...', '星光螺旋编织中 · 敬请期待', true);
     setTimeout(() => {
       entryScreen.style.display = 'none';
     }, 900);
@@ -394,6 +397,15 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
+
+  if (state.revealStarted && state.revealProgress < 1) {
+    state.revealProgress = Math.min(1, state.revealProgress + dt / 4.2);
+    if (state.revealProgress >= 0.9 && !state.revealFireworkDone) {
+      state.revealFireworkDone = true;
+      triggerCelebrationFireworks();
+      updateStatus('状态: 圣诞魔法已就绪', '悬停卡片微倾 · 点击展开拍立得', false);
+    }
+  }
 
   const force = (state.targetExplode - state.explodeFactor) * 18.0;
   state.explodeVel = (state.explodeVel + force * dt) * Math.pow(0.08, dt);
