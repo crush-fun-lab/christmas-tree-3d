@@ -446,11 +446,13 @@ export function createPolaroidManager({ photoGroup, renderer, TREE_HEIGHT, TREE_
         });
       }
 
+      // Align card's top gold clip (y = +1.1 * 0.38 ≈ 0.42) right onto the spiral ribbon curve
       const t = 0.13 + (i / Math.max(count - 1, 1)) * 0.77;
-      const treeY = (0.48 - t * 0.96) * TREE_HEIGHT - 0.7;
-      const treeR = t * TREE_BASE_RADIUS + 0.84;
-      const treeAngle = t * Math.PI * 2 * SPIRAL_TURNS + 0.45;
-      const tiltZ = (i % 2 === 0 ? 1 : -1) * (0.06 + (i % 3) * 0.025);
+      const ribbonY = (0.47 - t * 0.94) * TREE_HEIGHT - 0.7;
+      const treeY = ribbonY - 0.42;
+      const treeR = t * TREE_BASE_RADIUS + 0.46;
+      const treeAngle = t * Math.PI * 2 * SPIRAL_TURNS;
+      const tiltZ = (i % 2 === 0 ? 1 : -1) * (0.045 + (i % 3) * 0.02);
 
       // Wide 3D floating nebula coordinates (3 depth layers across full viewport)
       const goldenAngle = 2.399963229728653;
