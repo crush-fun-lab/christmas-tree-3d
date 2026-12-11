@@ -17,7 +17,6 @@ const entryDesc = document.getElementById('entry-desc');
 const entryScreen = document.getElementById('entry-screen');
 const btnEnterMagic = document.getElementById('btn-enter-magic');
 const titleText = document.getElementById('title-text');
-const themeBar = document.getElementById('theme-bar');
 const galleryPill = document.getElementById('gallery-pill');
 const galleryCounter = document.getElementById('gallery-counter');
 const btnFlipCard = document.getElementById('btn-flip-card');
@@ -38,7 +37,7 @@ if (entryKicker) {
 if (entryDesc) {
   entryDesc.innerHTML =
     `雪夜松枝、温暖木屋与 ${DEFAULT_PHOTOS.length} 张冬日拍立得明信片已就绪<br />` +
-    '轻点下方，点亮四款 3D 魔法圣诞树';
+    '轻点下方，点亮 3D 魔法圣诞树';
 }
 
 let toastTimer = null;
@@ -79,35 +78,16 @@ function triggerCelebrationFireworks() {
   }, 230);
 }
 
-// Theme Switcher
-function applyTheme(themeKey, silent) {
-  if (!THEMES[themeKey]) return;
+// Default Theme
+function applyTheme(themeKey) {
+  const cfg = THEMES[themeKey] || THEMES.classic;
   state.theme = themeKey;
-  const cfg = THEMES[themeKey];
-
   document.body.setAttribute('data-theme', themeKey);
   titleText.textContent = cfg.title;
-
   treeScene.applyThemeToScene(themeKey);
-
-  themeBar.querySelectorAll('.theme-pill').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.theme === themeKey);
-  });
-
-  if (!silent) {
-    audio.playSfx('theme');
-    showToast('已切换主题：' + cfg.name + ' ✨');
-    treeScene.spawnFirework((Math.random() - 0.5) * 6, 5.0, -1);
-  }
 }
 
-themeBar.addEventListener('click', (e) => {
-  const btn = e.target.closest('.theme-pill');
-  if (!btn) return;
-  applyTheme(btn.dataset.theme, false);
-});
-
-applyTheme('classic', true);
+applyTheme('classic');
 
 polaroidMgr.buildPolaroidCards(DEFAULT_PHOTOS);
 
@@ -138,7 +118,7 @@ function setMode(newMode) {
   state.mode = newMode;
   if (newMode === 'exploded') {
     state.targetExplode = 1;
-    btnMode.textContent = '✊ 握拳收起';
+    btnMode.textContent = '🎄 收起';
     btnMode.classList.add('active');
     if (changed) {
       state.focusedCardIndex = -1;
@@ -151,7 +131,7 @@ function setMode(newMode) {
     state.targetExplode = 0;
     state.focusedCardIndex = -1;
     state.flippedCardIndex = -1;
-    btnMode.textContent = '✨ 五指炸裂';
+    btnMode.textContent = '✨ 展开';
     btnMode.classList.remove('active');
     galleryPill.classList.remove('visible');
     if (changed) audio.playSfx('gather');
