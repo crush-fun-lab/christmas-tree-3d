@@ -4,7 +4,6 @@ import { createAudioEngine } from './audio.js';
 import { createStardustOverlay } from './stardust.js';
 import { createTreeScene, SPIRAL_TURNS, TREE_BASE_RADIUS, TREE_HEIGHT } from './scene.js';
 import { createPolaroidManager } from './polaroids.js';
-import { createGestureController } from './gestures.js';
 
 const THREE = window.THREE;
 
@@ -18,30 +17,18 @@ const entryDesc = document.getElementById('entry-desc');
 const entryScreen = document.getElementById('entry-screen');
 const btnEnterMagic = document.getElementById('btn-enter-magic');
 const titleText = document.getElementById('title-text');
-const themeBar = document.getElementById('theme-bar');
-const marqueeTrack = document.getElementById('marquee-track');
-const camBox = document.getElementById('cam-box');
-const camToggleBtn = document.getElementById('cam-toggle-btn');
-const camVideo = document.getElementById('cam-video');
-const camOverlay = document.getElementById('cam-overlay');
-const snowflakeIcon = document.getElementById('snowflake-icon');
 const galleryPill = document.getElementById('gallery-pill');
 const galleryCounter = document.getElementById('gallery-counter');
 const btnFlipCard = document.getElementById('btn-flip-card');
 const btnMode = document.getElementById('btn-mode');
-const btnPrev = document.getElementById('btn-prev');
-const btnNext = document.getElementById('btn-next');
 const btnFirework = document.getElementById('btn-firework');
 const btnSfx = document.getElementById('btn-sfx');
 const btnMusic = document.getElementById('btn-music');
 const btnReset = document.getElementById('btn-reset');
-const btnGuide = document.getElementById('btn-guide');
 const btnTrackNext = document.getElementById('btn-track-next');
 const btnUploadAudio = document.getElementById('btn-upload-audio');
 const audioInput = document.getElementById('audio-input');
 const musicTrackNameEl = document.getElementById('music-track-name');
-const guideModal = document.getElementById('guide-modal');
-const guideClose = document.getElementById('guide-close');
 const toastEl = document.getElementById('toast');
 
 if (entryKicker) {
@@ -50,7 +37,7 @@ if (entryKicker) {
 if (entryDesc) {
   entryDesc.innerHTML =
     `雪夜松枝、温暖木屋与 ${DEFAULT_PHOTOS.length} 张冬日拍立得明信片已就绪<br />` +
-    '轻点下方，点亮四款 3D 魔法圣诞树';
+    '轻点下方，点亮 3D 魔法圣诞树';
 }
 
 let toastTimer = null;
@@ -59,10 +46,6 @@ function showToast(msg, duration = 2600) {
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
-}
-
-function updateStatus() {
-  // Status HUD removed for a cleaner stage
 }
 
 // Core Modules
@@ -95,36 +78,16 @@ function triggerCelebrationFireworks() {
   }, 230);
 }
 
-// Theme Switcher
-function applyTheme(themeKey, silent) {
-  if (!THEMES[themeKey]) return;
+// Default Theme
+function applyTheme(themeKey) {
+  const cfg = THEMES[themeKey] || THEMES.classic;
   state.theme = themeKey;
-  const cfg = THEMES[themeKey];
-
   document.body.setAttribute('data-theme', themeKey);
   titleText.textContent = cfg.title;
-  marqueeTrack.textContent = cfg.marquee;
-
   treeScene.applyThemeToScene(themeKey);
-
-  themeBar.querySelectorAll('.theme-pill').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.theme === themeKey);
-  });
-
-  if (!silent) {
-    audio.playSfx('theme');
-    showToast('已切换主题：' + cfg.name + ' ✨');
-    treeScene.spawnFirework((Math.random() - 0.5) * 6, 5.0, -1);
-  }
 }
 
-themeBar.addEventListener('click', (e) => {
-  const btn = e.target.closest('.theme-pill');
-  if (!btn) return;
-  applyTheme(btn.dataset.theme, false);
-});
-
-applyTheme('classic', true);
+applyTheme('classic');
 
 polaroidMgr.buildPolaroidCards(DEFAULT_PHOTOS);
 
@@ -155,7 +118,7 @@ function setMode(newMode) {
   state.mode = newMode;
   if (newMode === 'exploded') {
     state.targetExplode = 1;
-    btnMode.textContent = '✊ 握拳收起';
+    btnMode.textContent = '🎄 收起';
     btnMode.classList.add('active');
     if (changed) {
       state.focusedCardIndex = -1;
@@ -168,7 +131,7 @@ function setMode(newMode) {
     state.targetExplode = 0;
     state.focusedCardIndex = -1;
     state.flippedCardIndex = -1;
-    btnMode.textContent = '✨ 五指炸裂';
+    btnMode.textContent = '✨ 展开';
     btnMode.classList.remove('active');
     galleryPill.classList.remove('visible');
     if (changed) audio.playSfx('gather');
@@ -199,19 +162,6 @@ function flipFocusedCard() {
 }
 
 btnFlipCard.addEventListener('click', flipFocusedCard);
-
-// Webcam Hand Gestures (on-demand)
-createGestureController({
-  camBox,
-  camToggleBtn,
-  camVideo,
-  camOverlay,
-  snowflakeIcon,
-  setMode,
-  updateGalleryCounter: polaroidMgr.updateGalleryCounter,
-  updateStatus,
-  showToast,
-});
 
 // Pointer, Raycasting, Hover & Touch
 const raycaster = new THREE.Raycaster();
@@ -351,15 +301,12 @@ container.addEventListener(
 
 // Dock & Modal Button Handlers
 btnMode.addEventListener('click', () => setMode(state.mode === 'tree' ? 'exploded' : 'tree'));
-btnPrev.addEventListener('click', () => stepCarousel(-1));
-btnNext.addEventListener('click', () => stepCarousel(1));
 btnFirework.addEventListener('click', triggerCelebrationFireworks);
 
 btnReset.addEventListener('click', () => {
   state.targetRotX = 0.05;
   state.targetCameraZ = 24.5;
-  state.pokeVelocity = 0;
-  setMode('tree', '状态: 圣诞魔法已就绪', '视角已复位 · 悬停卡片微倾');
+  setMode('tree');
 });
 
 if (btnEnterMagic && entryScreen) {
@@ -371,24 +318,16 @@ if (btnEnterMagic && entryScreen) {
     audio.ensureAudio();
     audio.startMusicPlayback();
     audio.playSfx('theme');
-    updateStatus('状态: ✨ 圣诞魔法点亮中...', '星光螺旋编织中 · 敬请期待', true);
     setTimeout(() => {
       entryScreen.style.display = 'none';
     }, 900);
   });
 }
 
-btnGuide.addEventListener('click', () => guideModal.classList.add('open'));
-guideClose.addEventListener('click', () => guideModal.classList.remove('open'));
-guideModal.addEventListener('click', (e) => {
-  if (e.target === guideModal) guideModal.classList.remove('open');
-});
-
 window.addEventListener('keydown', (e) => {
   const tag = (document.activeElement && document.activeElement.tagName) || '';
   const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
   if (e.key === 'Escape') {
-    guideModal.classList.remove('open');
     unfocusCard();
     return;
   }
@@ -414,7 +353,6 @@ function animate() {
     if (state.revealProgress >= 0.9 && !state.revealFireworkDone) {
       state.revealFireworkDone = true;
       triggerCelebrationFireworks();
-      updateStatus('状态: 圣诞魔法已就绪', '悬停卡片微倾 · 点击展开拍立得', false);
     }
   }
 

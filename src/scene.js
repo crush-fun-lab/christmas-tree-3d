@@ -966,8 +966,7 @@ export function createTreeScene(container) {
 
     if (!state.isDragging) {
       const revealSpinBoost = rv > 0 && isRevealing ? Math.pow(1 - rv, 1.3) * 0.075 : 0;
-      state.targetRotY += state.autoSpinSpeed * (1 - ef * 0.65) + revealSpinBoost + state.pokeVelocity;
-      state.pokeVelocity *= 0.93;
+      state.targetRotY += state.autoSpinSpeed * (1 - ef * 0.65) + revealSpinBoost;
     }
     state.treeRotY += (state.targetRotY - state.treeRotY) * 0.1;
     state.treeRotX += (state.targetRotX - state.treeRotX) * 0.1;

@@ -176,12 +176,3 @@ export const CHRISTMAS_TRACKS = [
     bass: [N.C3, N.F3, N.D3, N.G3],
   },
 ];
-
-/**
- * Optional on-demand CDN bases for MediaPipe Hands (only requested if user clicks OPEN).
- * Deployers in mainland China can prepend their own self-hosted mirror here.
- */
-export const MEDIAPIPE_CDN_BASES = [
-  'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/',
-  'https://unpkg.com/@mediapipe/hands@0.4.1675469240/',
-];

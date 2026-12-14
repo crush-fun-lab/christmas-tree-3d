@@ -18,7 +18,6 @@ export const state = {
   autoSpinSpeed: 0.0028,
   cameraZ: 24.5,
   targetCameraZ: 24.5,
-  cameraActive: false,
   musicPlaying: false,
   sfxEnabled: true,
   isDragging: false,
@@ -32,8 +31,4 @@ export const state = {
   hoverNormY: 0,
   flippedCardIndex: -1,
   pinchDist: 0,
-  pokeVelocity: 0,
-  lastHandX: null,
-  gestureHoldFrames: 0,
-  lastDetectedGesture: 'none',
 };
