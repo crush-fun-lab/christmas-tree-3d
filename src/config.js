@@ -1,24 +1,25 @@
 export const HOLIDAY_YEAR = new Date().getFullYear();
 
 /**
- * Default Polaroid gallery cards.
- * Ships with 12 AI-generated winter/holiday sample photos (no personal portraits,
- * no third-party copyright risk) plus procedural art fallbacks (`art`) so cards
- * render cleanly immediately while images load.
+ * Farm Christmas Polaroid gallery cards (15 photos).
+ * 后续可直接修改每张照片的 caption（正面标题）和 wish（背面祝福语）。
  */
 export const DEFAULT_PHOTOS = [
-  { src: './assets/photos/photo_01.jpg', art: 'cabin',     caption: 'Alpine Cabin',      wish: '雪夜木屋灯火微暖，愿你这个冬天安稳而明亮。' },
-  { src: './assets/photos/photo_02.jpg', art: 'aurora',    caption: 'Nordic Aurora',     wish: '极光掠过雪原，愿所有期待都在新岁如期而至。' },
-  { src: './assets/photos/photo_03.jpg', art: 'cocoa',     caption: 'Spiced Cocoa',      wish: '窗外雪落无声，手边热可可刚好，冬日慢煮时光。' },
-  { src: './assets/photos/photo_04.jpg', art: 'cabin',     caption: 'Gingerbread House', wish: '烤一屋姜饼甜香，把柔软与惊喜装进冬日礼盒。' },
-  { src: './assets/photos/photo_05.jpg', art: 'reindeer',  caption: 'Starlight Deer',    wish: '林间驯鹿踏雪而来，把一整年的好运送到你身边。' },
-  { src: './assets/photos/photo_06.jpg', art: 'snowglobe', caption: 'Crystal Globe',     wish: '把细雪与微光藏进水晶球，摇一摇就有好心情。' },
-  { src: './assets/photos/photo_07.jpg', art: 'wreath',    caption: 'Holly Wreath',      wish: '冬青常绿，铃铛轻响，岁末将至，敬颂冬绥。' },
-  { src: './assets/photos/photo_08.jpg', art: 'lantern',   caption: 'Winter Lantern',    wish: '一盏暖黄提灯照亮雪径，愿所行之处皆有微光。' },
-  { src: './assets/photos/photo_09.jpg', art: 'fireplace', caption: 'Hearthside Glow',   wish: '壁炉噼啪作响，毛袜挂满心愿，平安喜乐常伴。' },
-  { src: './assets/photos/photo_10.jpg', art: 'ornament',  caption: 'Gilded Bauble',     wish: '鎏金彩球映出温柔星火，愿每个寻常日子都发光。' },
-  { src: './assets/photos/photo_11.jpg', art: 'forest',    caption: 'Christmas Market',  wish: '雪夜集市灯火如昼，愿与温暖的人不期而遇。' },
-  { src: './assets/photos/photo_12.jpg', art: 'fireworks', caption: 'Midnight Spark',    wish: '零点星火点亮夜空，Merry Christmas & Happy New Year!' },
+  { src: './assets/photos/farm_01.jpg', caption: 'Farm Memory #01', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_02.jpg', caption: 'Farm Memory #02', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_03.jpg', caption: 'Farm Memory #03', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_04.jpg', caption: 'Farm Memory #04', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_05.jpg', caption: 'Farm Memory #05', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_06.jpg', caption: 'Farm Memory #06', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_07.jpg', caption: 'Farm Memory #07', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_08.jpg', caption: 'Farm Memory #08', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_09.jpg', caption: 'Farm Memory #09', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_10.jpg', caption: 'Farm Memory #10', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_11.jpg', caption: 'Farm Memory #11', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_12.jpg', caption: 'Farm Memory #12', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_13.jpg', caption: 'Farm Memory #13', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_14.jpg', caption: 'Farm Memory #14', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_15.jpg', caption: 'Farm Memory #15', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
 ];
 
 export const THEMES = {
