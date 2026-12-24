@@ -1,7 +1,7 @@
 export const HOLIDAY_YEAR = new Date().getFullYear();
 
 /**
- * Farm Christmas Polaroid gallery cards (15 photos).
+ * Farm Christmas Polaroid gallery cards (16 photos).
  * 后续可直接修改每张照片的 caption（正面标题）和 wish（背面祝福语）。
  */
 export const DEFAULT_PHOTOS = [
@@ -20,6 +20,7 @@ export const DEFAULT_PHOTOS = [
   { src: './assets/photos/farm_13.jpg', caption: 'Farm Memory #13', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
   { src: './assets/photos/farm_14.jpg', caption: 'Farm Memory #14', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
   { src: './assets/photos/farm_15.jpg', caption: 'Farm Memory #15', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
+  { src: './assets/photos/farm_16.jpg', caption: 'Farm Memory #16', wish: '圣诞快乐，愿农场的每一个冬日都温暖明亮。' },
 ];
 
 export const THEMES = {
