@@ -32,12 +32,12 @@ const musicTrackNameEl = document.getElementById('music-track-name');
 const toastEl = document.getElementById('toast');
 
 if (entryKicker) {
-  entryKicker.textContent = `✦ ${HOLIDAY_YEAR} WINTER WONDERLAND ✦`;
+  entryKicker.textContent = `✦ ${HOLIDAY_YEAR} CHRISTMAS SPECIAL ✦`;
 }
 if (entryDesc) {
   entryDesc.innerHTML =
-    `雪夜松枝、温暖木屋与 ${DEFAULT_PHOTOS.length} 张冬日拍立得明信片已就绪<br />` +
-    '轻点下方，点亮 3D 魔法圣诞树';
+    '四季耕耘皆成景，四百余位挚友并肩同行<br />' +
+    `${DEFAULT_PHOTOS.length} 帧农场冬日记忆已就绪，轻点点亮百级联盟专属 3D 圣诞树`;
 }
 
 let toastTimer = null;

@@ -178,19 +178,36 @@ body[data-theme='cyber'] #bg-aurora {
 }
 
 .title-text {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(2.05rem, 4.8vw, 3.6rem);
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  line-height: 1.15;
+  font-family: "PingFang SC", "Microsoft YaHei", "Songti SC", Georgia, serif;
+  font-style: normal;
+  font-size: clamp(1.38rem, 3.2vw, 2.35rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
   padding: 0 8px;
-  background: linear-gradient(180deg, #fffdf0 0%, #f8d578 46%, #c7861e 100%);
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fffdf2 0%, #f8d578 50%, #c7861e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 16px rgba(245, 200, 95, 0.5)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.75));
+  filter: drop-shadow(0 0 16px rgba(245, 200, 95, 0.48)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.78));
   transition: filter 0.5s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.title-sub-en {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(0.95rem, 1.9vw, 1.38rem);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  margin-top: -2px;
+  background: linear-gradient(180deg, #fffef6 0%, #f6d57f 60%, #d4942a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 12px rgba(245, 200, 95, 0.42)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
 }
 
 body[data-theme='aurora'] .title-text {
@@ -674,40 +691,74 @@ body[data-theme='cyber'] .title-text {
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 8px 24px;
-  max-width: min(520px, 92vw);
+  padding: 8px 20px;
+  max-width: min(640px, 94vw);
   box-shadow: none;
 }
 
 .entry-kicker {
-  font-size: 12px;
-  letter-spacing: 0.22em;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: #fde68a;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   opacity: 0.92;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
 }
 
 .entry-title {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(2.7rem, 6.8vw, 4rem);
-  font-weight: 500;
-  line-height: 1.15;
-  padding: 0 8px;
-  background: linear-gradient(180deg, #fffdf0 0%, #f8d578 48%, #c7861e 100%);
+  font-family: "PingFang SC", "Microsoft YaHei", "Songti SC", Georgia, serif;
+  font-style: normal;
+  font-size: clamp(1.65rem, 4.6vw, 2.95rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+  padding: 0 6px;
+  background: linear-gradient(180deg, #fffdf2 0%, #f8d578 50%, #c7861e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 20px rgba(245, 200, 95, 0.55));
-  margin-bottom: 10px;
+  filter: drop-shadow(0 0 20px rgba(245, 200, 95, 0.52)) drop-shadow(0 3px 10px rgba(0, 0, 0, 0.75));
+  margin-bottom: 4px;
+}
+
+.entry-sub-en {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.25rem, 2.8vw, 1.85rem);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  background: linear-gradient(180deg, #fffef6 0%, #f6d57f 60%, #d4942a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 14px rgba(245, 200, 95, 0.45)) drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
+  margin-bottom: 16px;
+}
+
+.entry-badge {
+  display: inline-block;
+  padding: 5px 16px;
+  margin-bottom: 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #fef3c7;
+  background: linear-gradient(135deg, rgba(245, 198, 95, 0.16), rgba(180, 83, 9, 0.12));
+  border: 1px solid rgba(253, 224, 130, 0.36);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 250, 220, 0.22);
 }
 
 .entry-desc {
   font-size: 13.5px;
-  color: rgba(247, 243, 233, 0.9);
-  line-height: 1.7;
+  color: rgba(247, 243, 233, 0.92);
+  line-height: 1.85;
   margin-bottom: 26px;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
 }

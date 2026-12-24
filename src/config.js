@@ -26,7 +26,7 @@ export const DEFAULT_PHOTOS = [
 export const THEMES = {
   classic: {
     name: '经典翡翠金',
-    title: 'Merry Christmas',
+    title: '农业研究院【百级联盟】',
     fog: 0x03080e,
     snowColor: 0xfffaf0,
     bokehColors: [0xfde68a, 0xf87171, 0x34d399, 0xfbbf24],
